@@ -2805,7 +2805,7 @@ int main(int argc, const char* argv[]){
 	// Output parameters
 	float approx_coeff;
 	// Monte Carlo parameter
-	bool use_monte_carlo = false;
+	bool use_monte_carlo = true;
 	// Simulation parameters
 	int nb_path_to_select  = 2;			// Number of paths the subprobleme give to the master at each iteration (it's the upperbound like the max of the parameter and the number found)
 	int limit_number_paths = 500;		// Limit number of paths to explore in the subproblem
@@ -2924,9 +2924,8 @@ int main(int argc, const char* argv[]){
 		//int Gamma = 2;
 			//for(int tau = 80; tau < 101; tau += 10){
 			int tau = 90;
-				approx_coeff = float(tau)/100;
-				for(int nb_path_to_select = 1; nb_path_to_select < 10; nb_path_to_select += 2){
-				//int nb_path_to_select = 5;
+			approx_coeff = float(tau)/100;
+				//for(int nb_path_to_select = 1; nb_path_to_select < 10; nb_path_to_select += 2){
 					//for(int limit_number_paths = 200; limit_number_paths < 901; limit_number_paths += 100){
 						if(toy_instances){
 							inst = read_instance_py(filename, Gamma, adv_margin);
@@ -3356,7 +3355,7 @@ int main(int argc, const char* argv[]){
 											<< benders_sol_KCOGL.iter << endl;
 						}
 					//}	// limit_dfs
-				}		// number_path_to_take
+				//}		// number_path_to_take
 			//}			// tau
 		}
 	}
