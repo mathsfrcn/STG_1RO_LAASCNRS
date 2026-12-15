@@ -12,12 +12,12 @@ def generate_random_instance(file_path: str, nb_periods: int, nb_items: int, mar
         dt_matrix = np.zeros((nb_items, nb_periods), dtype=int)
         
         if use_periodicity:
-            if start_in_period:                             # If you want to start during a period of activity
-                demand_periodicity: float = demand_prob
-            else:
-                demand_periodicity: float = 1-demand_prob
-
             for i in range(nb_items):
+                if start_in_period:                             # If you want to start during a period of activity
+                    demand_periodicity: float = demand_prob
+                else:
+                    demand_periodicity: float = 1-demand_prob
+
                 for p in range(nb_periods):
                     if p%timespan_period == 0 and p != 0:   # We flip at the beginning of each period
                         demand_periodicity: float = 1-demand_periodicity
@@ -30,7 +30,7 @@ def generate_random_instance(file_path: str, nb_periods: int, nb_items: int, mar
         else:
             for i in range(nb_items):
                 for p in range(nb_periods):
-                    base_demand: Literal[0, 1] = 1 if random.random() <= demand_prob else 0
+                    base_demand: int = 1 if random.random() <= demand_prob else 0
                     noise: int = random.randint(0, 1)
                     dt_matrix[i, p] = base_demand + noise
                 
@@ -57,6 +57,13 @@ def generate_random_instance(file_path: str, nb_periods: int, nb_items: int, mar
         
         f.write(" ".join(map(str, X)) + "\n")
 
+        # Uncertainty bounds delta_t drawn uniformly in [0, Dt[t]]
+        deltat = np.zeros(nb_periods, dtype=int)
+        for t in range(nb_periods):
+            deltat[t] = random.randint(0, int(Dt[t]))
+        
+        f.write(" ".join(map(str, deltat)) + "\n")
+
 def main(outdir: str, 
          nb_instances: int, 
          nb_periods: int, 
@@ -81,12 +88,12 @@ def main(outdir: str,
             or not (0 < timespan_period < nb_periods)):
         print("Error: Invalid configuration")
     else:
-        file_list: list[str] = [f for f in listdir(outdir) if isfile(join(outdir, f))]
-        for file in file_list:
-            os.remove(f"toy_instances/{file}")
-
         if not os.path.exists(outdir):
             os.makedirs(outdir)
+
+        file_list: list[str] = [f for f in listdir(outdir) if isfile(join(outdir, f))]
+        for file in file_list:
+            os.remove(join(outdir, file))
 
         for i in range(1, nb_instances+1):
             file_path: str = f"{outdir}/toy_instance_{i}.txt"
