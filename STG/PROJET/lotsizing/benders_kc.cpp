@@ -2213,7 +2213,7 @@ int main(int argc, const char* argv[]){
 	// Monte Carlo parameter
 	bool use_monte_carlo = true;
 	// Compare typed KC (strict Type 0 / Type 1 separation) vs untyped KC (Portoleau's thesis)
-	bool test_typed_kc = true;
+	bool test_typed_kc = false;
 	// Simulation parameters
 	int nb_path_to_select  = 2;			// Number of paths the subproblem gives to the master at each iteration
 	int limit_number_paths = 500;		// Limit number of paths to explore in the subproblem DFS
