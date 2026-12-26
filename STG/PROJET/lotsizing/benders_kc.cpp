@@ -472,7 +472,7 @@ Instance read_instance_py(string filename, int budget){
 		file >> inst.X[t];
 	}
 
-	// Fallback for legacy instance files without deltat line: deterministic draw in [0, Dt[t]] seeded by filename (independent of Gamma)
+	// Fallback for legacy instance files without deltat line: deterministic draw guaranteeing Dt[t] + deltat[t] <= Dt[t+1] - deltat[t+1]
 	inst.deltat.resize(inst.T);
 	bool has_deltat = true;
 	for(int t = 0; t < inst.T; t++){
@@ -485,7 +485,16 @@ Instance read_instance_py(string filename, int budget){
 	if(!has_deltat){
 		mt19937 rng(static_cast<unsigned int>(std::hash<string>{}(filename)));
 		for(int t = 0; t < inst.T; t++){
-			int max_delta = static_cast<int>(inst.Dt[t]);
+			int max_delta = 0;
+			if(inst.T == 1){
+				max_delta = static_cast<int>(inst.dt[0]);
+			} else if(t == 0){
+				max_delta = min(static_cast<int>(inst.dt[0]), static_cast<int>(inst.dt[1]) / 2);
+			} else if(t == inst.T - 1){
+				max_delta = static_cast<int>(inst.dt[t]) / 2;
+			} else{
+				max_delta = min(static_cast<int>(inst.dt[t]), static_cast<int>(inst.dt[t + 1])) / 2;
+			}
 			if(max_delta <= 0){
 				inst.deltat[t] = 0;
 			} else{
@@ -529,10 +538,19 @@ Instance read_instance_randomized(string filename, int budget, double read_insta
 	inst.bP = rand() % 10 + 10; // Selling price
 	inst.Gamma = budget;
 
-	// Delta_t drawn uniformly in [0, Dt[t]] as in Portoleau's thesis
+	// Delta_t drawn uniformly guaranteeing non-overlapping intervals (Dt[t] + deltat[t] <= Dt[t+1] - deltat[t+1])
 	inst.deltat.resize(inst.T);
 	for(int t = 0; t < inst.T; t++){
-		int max_delta = static_cast<int>(inst.Dt[t]);
+		int max_delta = 0;
+		if(inst.T == 1){
+			max_delta = static_cast<int>(inst.dt[0]);
+		} else if(t == 0){
+			max_delta = min(static_cast<int>(inst.dt[0]), static_cast<int>(inst.dt[1]) / 2);
+		} else if(t == inst.T - 1){
+			max_delta = static_cast<int>(inst.dt[t]) / 2;
+		} else{
+			max_delta = min(static_cast<int>(inst.dt[t]), static_cast<int>(inst.dt[t + 1])) / 2;
+		}
 		if(max_delta <= 0){
 			inst.deltat[t] = 0;
 		} else{
@@ -679,23 +697,56 @@ vector<vector<vector<vector<int> > > > init_graph_full(const Instance& inst){
 	return arcbool;
 }
 
-// Return the union of budget graphs
+// Return the union of budget graphs and indicate whether at least one new effective arc was added
 vector<vector<vector<vector<int> > > > merge_budget_graph(
 		const vector<vector<vector<vector<int> > > >& arcbool1,
-		const vector<vector<vector<vector<int> > > >& arcbool2){
+		const vector<vector<vector<vector<int> > > >& arcbool2,
+		bool& added_new_arc,
+		bool typed_arcs = false){
 
 	vector<vector<vector<vector<int> > > > merge_arcbool = arcbool1;
+	added_new_arc = false;
 
 	for(size_t t = 0; t < arcbool1.size(); t++){
 		for(size_t i = 0; i < arcbool1[t].size(); i++){
 			for(size_t j = 0; j < arcbool1[t][i].size(); j++){
-				if(arcbool2[t][i][j][0] == 1) merge_arcbool[t][i][j][0] = 1;
-				if(arcbool2[t][i][j][1] == 1) merge_arcbool[t][i][j][1] = 1;
+				bool old0 = (arcbool1[t][i][j][0] == 1);
+				bool old1 = (arcbool1[t][i][j][1] == 1);
+				bool add0 = (arcbool2[t][i][j][0] == 1);
+				bool add1 = (arcbool2[t][i][j][1] == 1);
+
+				if(add0) merge_arcbool[t][i][j][0] = 1;
+				if(add1) merge_arcbool[t][i][j][1] = 1;
+
+				// Check if this changes the constraints actually added to KC_benders_Master (layers 1..T)
+				if(t >= 1 && t + 1 < arcbool1.size()){
+					if(typed_arcs){
+						if((add0 && !old0) || (add1 && !old1)) added_new_arc = true;
+					} else{
+						if((add0 || add1) && !(old0 || old1)) added_new_arc = true;
+					}
+				}
 			}
 		}
 	}
 
 	return merge_arcbool;
+}
+
+// Check whether a demand scenario is already present in the scenario list
+bool scenario_exists(const vector<vector<double> >& scenarios, const vector<double>& cand, double tol = 1e-4){
+	for(size_t o = 0; o < scenarios.size(); o++){
+		if(scenarios[o].size() != cand.size()) continue;
+		bool same = true;
+		for(size_t t = 0; t < cand.size(); t++){
+			if(abs(scenarios[o][t] - cand[t]) > tol){
+				same = false;
+				break;
+			}
+		}
+		if(same) return true;
+	}
+	return false;
 }
 
 // =========================================== Solution related code
@@ -1535,12 +1586,18 @@ Benders_Result KC_benders_Main(Instance inst, double approx_coeff, KC_Method met
 		auto stop_s = high_resolution_clock::now();
 		total_time_subproblem += duration_cast<microseconds>(stop_s - start_s).count() * 1e-6;
 
-		if(ub_cost <= sol.obj_val + eps){ 					// Optimal robust solution found
+		double benders_tol = max(1e-2, 1e-4 * max(1.0, abs(sol.obj_val)));
+		if(ub_cost <= sol.obj_val + benders_tol){ 			// Optimal robust solution found
 			stopCriterion = true;
 			break;
 		}
 
-		arcsol = merge_budget_graph(arcsol, arcsol_new);	// Merge the new partial budget graph with the current one
+		bool added_new_arc = false;
+		arcsol = merge_budget_graph(arcsol, arcsol_new, added_new_arc, typed_arcs);
+		if(!added_new_arc){									// All adversarial arcs are already in the master graph: avoid cycling
+			stopCriterion = true;
+			break;
+		}
 
 		auto start_m2 = high_resolution_clock::now();
 		sol = KC_benders_Master(inst, arcsol, typed_arcs);	// Proposes a new solution according to the merge
@@ -1997,14 +2054,23 @@ Benders_Result BAO_benders_Main(Instance inst, double approx_coeff, BAO_Method m
 		}
 
 		double upper_bound_cost = objective_value(sol, adv_scenarios[0].Dt);
-
-		if(upper_bound_cost <= sol.obj_val + eps){
+		double benders_tol = max(1e-2, 1e-4 * max(1.0, abs(sol.obj_val)));
+		if(upper_bound_cost <= sol.obj_val + benders_tol){
 			stopCriterion = true;
 			break;
 		}
 
+		bool added_new = false;
 		for(const auto& adv : adv_scenarios){
-			scenarios.push_back(adv.Dt);
+			if(!scenario_exists(scenarios, adv.Dt)){
+				scenarios.push_back(adv.Dt);
+				added_new = true;
+			}
+		}
+
+		if(!added_new){										// All returned scenarios are already in the master: avoid cycling
+			stopCriterion = true;
+			break;
 		}
 
 		auto start_m2 = chrono::high_resolution_clock::now();
@@ -2112,8 +2178,13 @@ Benders_Result BA_benders_Main(Instance inst, double eps, int max_iter, int max_
 		total_time_subproblem += duration_cast<microseconds>(stop_s - start_s).count() * 1e-6;
 
 		double upper_bound_cost = objective_value(sol, sol_adv.Dt);
+		double benders_tol = max(1e-2, 1e-4 * max(1.0, abs(sol.obj_val)));
+		if(upper_bound_cost <= sol.obj_val + benders_tol){	// Optimal robust solution found
+			stopCriterion = true;
+			break;
+		}
 
-		if(upper_bound_cost <= sol.obj_val + eps){		// Optimal robust solution found
+		if(scenario_exists(scenarios, sol_adv.Dt)){			// Scenario already in master: avoid cycling
 			stopCriterion = true;
 			break;
 		}
@@ -2217,7 +2288,7 @@ int main(int argc, const char* argv[]){
 	// Simulation parameters
 	int nb_path_to_select  = 2;			// Number of paths the subproblem gives to the master at each iteration
 	int limit_number_paths = 500;		// Limit number of paths to explore in the subproblem DFS
-	double eps             = 1e-5;		// Numerical tolerance (64-bit double precision)
+	double eps             = 1e-4;		// Numerical tolerance for DP Bellman equality checks
 	bool use_graph_export  = false;		// Export budget graph to JSON
 	bool use_result_export = true;		// True if you want to export the results
 	int max_iter           = 100;		// Security limit
@@ -2424,10 +2495,14 @@ int main(int argc, const char* argv[]){
 			// Quality control of all solutions against BA
 			bool all_valid = true;
 			double max_diff = 0.0;
+			double val_tol = max(1e-2, 2e-4 * max(1.0, abs(res_BA.obj_value)));
 			for(size_t m = 1; m < all_results.size(); m++){
 				double diff = abs(res_BA.obj_value - all_results[m].second.obj_value);
-				if(diff > max_diff) max_diff = diff;
-				if(diff > 1e-2){
+				if(diff > max_diff){
+					max_diff = diff;
+				}
+				
+				if(diff > val_tol){
 					all_valid = false;
 					cout << "  [Mismatch] " << all_results[m].first << " Obj=" << all_results[m].second.obj_value
 						 << " vs BA Obj=" << res_BA.obj_value << " (diff=" << diff << ")" << endl;

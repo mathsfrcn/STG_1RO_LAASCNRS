@@ -57,10 +57,19 @@ def generate_random_instance(file_path: str, nb_periods: int, nb_items: int, mar
         
         f.write(" ".join(map(str, X)) + "\n")
 
-        # Uncertainty bounds delta_t drawn uniformly in [0, Dt[t]]
+        # Uncertainty bounds delta_t guaranteeing non-overlapping cumulative demand intervals
+        # (Dt[t] + deltat[t] <= Dt[t+1] - deltat[t+1], i.e. deltat[t] + deltat[t+1] <= dt[t+1], as in Portoleau et al. ROADEF 2022)
         deltat = np.zeros(nb_periods, dtype=int)
         for t in range(nb_periods):
-            deltat[t] = random.randint(0, int(Dt[t]))
+            if nb_periods == 1:
+                max_delta = int(dt[0])
+            elif t == 0:
+                max_delta = min(int(dt[0]), int(dt[1]) // 2)
+            elif t == nb_periods - 1:
+                max_delta = int(dt[t]) // 2
+            else:
+                max_delta = min(int(dt[t]), int(dt[t + 1])) // 2
+            deltat[t] = random.randint(0, max(0, max_delta))
         
         f.write(" ".join(map(str, deltat)) + "\n")
 
