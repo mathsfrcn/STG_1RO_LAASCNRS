@@ -8,7 +8,7 @@ def generate_summary(file_path):
     df = pd.read_csv(path_in, sep=',', names=['method', 'gamma', 'tau', 'nb_path_to_take', 'limit_dfs', 'time', 'iter'])
     df.columns = df.columns.str.strip()
 
-    gamma_values: list[int] = [1, 11, 21, 31, 41, 51, 61, 61, 81, 91, 101]
+    gamma_values: list[int] = [1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101]
     df_filtered = df[df['gamma'].isin(gamma_values)]
     
     summary_table: DataFrame = pd.pivot_table(
