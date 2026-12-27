@@ -1,35 +1,58 @@
 /**
  * =====================================================================================
  * @file        benders_kc.cpp
- * @version     24.5.0
+ * @version     24.5.1
  * @date        October 2026
- * 
+ *
  * @author      Mathis FRANCINE-HABAS <mathis.francine-habas@alumni.enac.fr>
  * @affiliation LAAS-CNRS (ROC Team) / IRIT-CNRS (ADRIA Team) / ANITI (HEROIC Team) / University of Toulouse - Toulouse, France
- * @author      Tom PORTOLLEAU <>
- * @affiliation LAAS-CNRS (Équipe ROC) - Toulouse, France
+ * @author      Tom PORTOLEAU <tom.portoleau@laas.fr>
+ * @affiliation LAAS-CNRS (ROC Team) - Toulouse, France
  * @author      Christian ARTIGUES <christian.artigues@laas.fr>
- * @affiliation LAAS-CNRS (ROC Team) / ANITI (HEROIC Team) - Toulouse, France
- * @author      Romain GUILLAUME <>
- * @affiliation IRIT-CNRS (ADRIA Team) / ANITI (HEROIC Team) - Toulouse, France
- * 
- * @brief       Robust resolution of the lot-sizing problem via Benders Adversarial approach and 
- *              Knowledge Compilation
- * 
- * @details     This source code implements various adversarial scenario extraction heuristics 
- *              (BA, BAEA, BAEF, BAUL, BAUE, BAUD, BAN, KCUL, KCUE, KCUD, KCOG, KCOGL, KCRDK, KCRDKL) 
- *              based on dynamic programming and the factorization of partial budget graphs. 
- *              It accelerates the convergence of the master problem in robust optimization.
- * 
- * @reference   [1] T. Portoleau, "Représentations discrètes pour l'ordonnancement et la 
- *                  planification robustes", PhD, LAAS-CNRS, 2022.
- * 				[2] M. Francine-Habas, "Amélioration de Méthodes de Benders pour un Problème 
- *                  de Planification Robuste sous Incertitude", Research report, 
- *                  LAAS-CNRS, University of Toulouse, 2026.
- *              
- * 
- * @doi         [À renseigner lors de la publication de l'article, ex: 10.xxxx/xxxxx]
- * 
+ * @affiliation LAAS-CNRS (ROC Team) / ANITI (HEROIC Team) / University of Toulouse - Toulouse, France
+ * @author      Romain GUILLAUME <romain.guillaume@irit.fr>
+ * @affiliation IRIT-CNRS (ADRIA Team) / ANITI (HEROIC Team) / University of Toulouse - Toulouse, France
+ *
+ * @brief       Robust resolution of the Capacitated Lot-Sizing Problem (CLSP) under
+ *              budgeted cumulative demand uncertainty via Adversarial Benders (BA)
+ *              and Extended Adversarial Benders / Knowledge Compilation (BAE / KC).
+ *
+ * @details     This program solves the min-max single-item CLSP over a horizon of T periods 
+ * 				under a budgeted L1 uncertainty set on cumulative demand:
+ *                  U = { D = (D_t)_{t=1..T} : D_t <= D_{t+1},
+ *                        D_t in [D_hat_t - Delta_t, D_hat_t + Delta_t],
+ *                        ||D - D_hat||_1 <= Gamma }.
+ *
+ *              It implements and benchmarks:
+ *                1. Standard Adversarial Benders / cutting-set methods (BA, BAN,
+ *                   BAU_late, BAU_early, BAUD), whose master problem MILP (P_U)
+ *                   enumerates an explicit list of scenarios U subseteq U_all.
+ *                2. Extended Adversarial Benders / Knowledge Compilation methods
+ *                   (KCA [BAE_All], KCF [BAE_Few], KCRDK, KCRDKL, KCU_late, KCU_early,
+ *                   KCUD, KCOG, KCOGL), whose master problem MILP (P'_{G'}) encodes
+ *                   an exponentially large family of scenarios compactly via node
+ *                   potentials on a merged partial budget graph G' = (V, A').
+ *                3. Empirical robustness validation via Monte Carlo simulation.
+ *
+ * @references  [1] T. Portoleau, "Représentations discrètes pour l'ordonnancement et la
+ *                  planification robustes", PhD thesis, LAAS-CNRS, Université Toulouse
+ *                  Jean Jaurès, June 2022 (Chapter 5).
+ *              [2] T. Portoleau, R. Guillaume, and C. Artigues, "Une variante de la
+ *                  méthode de Benders adverse pour le problème de lot-sizing robuste
+ *                  avec budget d'incertitude", ROADEF 2022, INSA Lyon, Feb. 2022
+ *                  (hal-03595446).
+ *              [3] R. Guillaume, A. Kasperski, and P. Zieliński, "Production planning
+ *                  under demand uncertainty: a budgeted uncertainty approach",
+ *                  Operations Research Proceedings 2019, Springer, pp. 431–437, 2020.
+ *              [4] A. Mutapcic and S. Boyd, "Cutting-set methods for robust convex
+ *                  optimization with pessimizing oracles", Optimization Methods and
+ *                  Software, 24(3):381–406, 2009.
+ *              [5] M. Francine-Habas, "Amélioration des méthodes de Benders pour un
+ *                  problème de planification robuste sous incertitude", Research report,
+ *                  LAAS-CNRS / IRIT-CNRS / ANITI, University of Toulouse, 2026.
+ *
+ * @doi         [To be added upon publication, e.g., 10.xxxx/xxxxx]
+ *
  * @copyright   Copyright (c) 2026 LAAS-CNRS.
  *              This code is distributed under the MIT license (or GNU GPLv3).
  *              Any use in an academic context must cite the references above.
@@ -63,97 +86,165 @@ using namespace std;
 using namespace std::chrono;
 namespace fs = std::filesystem;
 
+/**
+ * @brief Sentinel value representing negative infinity for unreachable nodes
+ *        in the longest-path dynamic programming table on the budget graph DAG.
+ */
 const double NEG_INF = -1e18;
 
 // =====================================================================================
-// ========================= STRUCTURES DE DONNÉES =====================================
+// ================================= DATA STRUCTURES ===================================
 // =====================================================================================
 
 /**
- * @brief Represents an instance of the uncertain lot-sizing problem
+ * @brief Problem instance for the robust single-item Capacitated Lot-Sizing Problem (CLSP)
+ *        under budgeted cumulative demand uncertainty (see [1], Sec. 5.1; [3]).
+ *
+ * @note  In C++, time periods t in {1, ..., T} are 0-indexed as indices [0 .. T-1].
+ *        All cost parameters are stationary (independent of the time period t).
  */
 struct Instance{
-	int T, cI, cB, cP, bP;
-	int Gamma;
-	vector<double> deltat;
-	vector<double> Dt;
-	vector<double> dt;
-	vector<double> X;
+	int T;                  ///< Planning horizon length (number of time periods)
+	int cI;                 ///< Unit inventory holding cost applied to surplus $I_t$
+	int cB;                 ///< Unit backorder / shortage penalty applied to unmet demand $B_t$
+	int cP;                 ///< Fixed setup cost incurred at period t whenever $y_t = 1$
+	int bP;                 ///< Unit selling price applied to satisfied demand $s_t$
+	int Gamma;              ///< Global L1 uncertainty budget ($||D - D_hat||_1 <= \Gamma$)
+	vector<double> deltat;  ///< Maximum cumulative demand deviation $\Delta_t >= 0$ at each period (size T)
+	vector<double> Dt;      ///< Nominal cumulative demand $D_hat_t = \sum_{k=1}^t d_hat_k$ (size T)
+	vector<double> dt;      ///< Nominal marginal demand d_hat_t per period (size T)
+	vector<double> X;       ///< Cumulative production capacity upper bounds X_bar_t (size T)
 };
 
+/**
+ * @brief Production plan returned by a Benders master problem (BA or KC).
+ */
 struct Solution{
-	Instance inst;
-	vector<double> Xt;
-	vector<double> xt;
-	vector<int> Yt; 
-	double obj_val;
+	Instance inst;          ///< Copy of the underlying problem instance
+	vector<double> Xt;      ///< Cumulative production plan $X_t = \sum_{k=1}^t x_k$ (size T)
+	vector<double> xt;      ///< Marginal production quantities $x_t = X_t - X_{t-1}$ (size T)
+	vector<int> Yt;         ///< Binary setup decisions $y_t\in \{0, 1\}$ (1 iff production occurs at t, size T)
+	double obj_val;         ///< Optimal master objective value (current lower bound LB)
 };
 
+/**
+ * @brief Input structure for the adversarial subproblem (Adv) for a fixed production plan.
+ * @note  Retained for structural symmetry with Solution_ADV; current subproblems take Solution directly.
+ */
 struct Instance_ADV{
-	int T, cI, cB, cP, bP;
-	int Gamma;
-	vector<double> deltat;
-	vector<double> Xt;	// Cumulative production
-	vector<double> xt;	// Marginal production
+	int T, cI, cB, cP, bP;  ///< Horizon and stationary cost parameters
+	int Gamma;              ///< Global uncertainty budget Gamma
+	vector<double> deltat;  ///< Local maximum deviations $\Delta_t$ (size T)
+	vector<double> Xt;      ///< Fixed cumulative production plan $X_t$ (size T)
+	vector<double> xt;      ///< Fixed marginal production plan $x_t$ (size T)
 };
 
+/**
+ * @brief Output structure of a standard adversarial subproblem (Adv) returning an explicit scenario.
+ */
 struct Solution_ADV{
-	Instance_ADV inst;
-	vector<double> Dt;	// Cumulative demand
-	vector<double> dt;	// Marginal demand
+	Instance_ADV inst;      ///< Associated adversarial instance metadata (optional)
+	vector<double> Dt;      ///< Worst-case cumulative demand scenario $D = (D_1, ..., D_T) \in U$ (size T)
+	vector<double> dt;      ///< Corresponding marginal demand vector (optional, size T)
 };
 
+/**
+ * @brief Aggregated execution metrics and optimal solution returned by a Benders run.
+ */
 struct Benders_Result{
-	int iter;
-	double time;
-	double time_master;
-	double time_subproblem;
-	double obj_value;
-	Solution final_solution;
+	int iter;                   ///< Total number of Benders iterations (1 = initial master + 1st subproblem)
+	double time;                ///< Total wall-clock runtime (seconds)
+	double time_master;         ///< Cumulative CPU/wall time spent solving master MILPs (seconds)
+	double time_subproblem;     ///< Cumulative wall time spent in adversarial subproblems (seconds)
+	double obj_value;           ///< Final robust objective value (min-max cost)
+	Solution final_solution;    ///< Final robust production plan X* and setup vector Y*
 };
 
+/**
+ * @brief Directed arc decision ($v_{t-1, i} -> v_{t, j}$) in the layered budget graph $G = (V, A)$.
+ *
+ * Each transition consumes (j - i) units of uncertainty budget at period t in {1, ..., T},
+ * subject to $0 <= j - i <= \Delta_t$, and specifies the adversarial attack direction:
+ *   - type == 0 (overstocking attack): downward demand shift D_t = D_hat_t - (j - i)
+ *   - type == 1 (backordering attack): upward demand shift   D_t = D_hat_t + (j - i)
+ */
 struct Arc_Decision{
-	int t;  	// Time
-	int i;  	// Budget at the start
-	int j;  	// Budget at the end
-	int type;   // 0 or 1 (overstock / stockout)
+	int t;      ///< Target time layer t in {1, ..., T}
+	int i;      ///< Cumulative budget consumed up to period t - 1 ($0 <= i <= \Gamma$)
+	int j;      ///< Cumulative budget consumed up to period t     ($i <= j <= \Gamma$)
+	int type;   ///< Attack type: 0 = overstocking (downward shift), 1 = backordering (upward shift)
 
-	// Definition of two identical arcs
+	/// Equality operator used for deduplicating paths and candidate filtering.
 	bool operator == (const Arc_Decision& other) const{
 		return (t == other.t && i == other.i && j == other.j && type == other.type);
 	}
 };
 
+/// A full scenario path from source $v_0$ to layer T, ordered chronologically from $t = 1$ to T.
 typedef vector<Arc_Decision> Path;
 
-enum class BAO_Method{	// To select the method for the Benders decomposition
-	BAN,
-	BAU_late,
-	BAU_early,
-	BAUD,
-}; 
-
-enum class KC_Method{
-	KC,
-	KCRDK,
-	KCRDKL,
-	KCU_late,
-	KCU_early,
-	KCUD,
-	KCOG,
-	KCOGL,
-}; 
-
-struct MonteCarlo_Result{
-	double mean_cost;
-	double std_dev;
-	double ci_lower;				// Lower bound for the CI
-	double ci_upper;
-	double worst_case_simulated;	// Benders worst case is not necessarily the worst case in simulation, so we keep track of it
+/**
+ * @brief Scenario extraction strategies for standard (non-factorized) Adversarial Benders (BAO).
+ *
+ * These methods inject explicit demand scenario vectors into the primal master MILP (P_U),
+ * serving as non-factorized baselines against their Knowledge Compilation counterparts [5].
+ */
+enum class BAO_Method{
+	BAN,        ///< Extracts up to N worst-case / relaxed scenarios via DFS
+	BAU_late,   ///< Extracts 1 optimal scenario maximizing late budget consumption (counterpart of KCU_late)
+	BAU_early,  ///< Extracts 1 optimal scenario maximizing early budget consumption (counterpart of KCU_early)
+	BAUD,       ///< Extracts up to 2 temporally extreme optimal scenarios (late + early, counterpart of KCUD)
 };
 
-// =========================================== Calculate the Manhattan distance for the orthogonality heuristic
+/**
+ * @brief Subgraph extraction strategies for Extended Adversarial Benders / Knowledge Compilation (BAE / KC).
+ *
+ * All variants return a partial budget graph $G'' = (V, A'')$ merged into the master graph $G'$
+ * via $Merge(G', G'') = (V, A' union A'')$ and solved with the potential-based MILP $P'_{G'}$ [1, 5].
+ */
+enum class KC_Method{
+	KC,         ///< Portoleau's BAE_All (p_few >= 1) or BAE_Few (p_few = 1/T) [1, 2]
+	KCRDK,      ///< 1 optimal path + (N - 1) random paths from the relaxed pool [C_relax, C]
+	KCRDKL,     ///< Lexicographical random sampling: prioritize P_opt, then complete from P_cand
+	KCU_late,   ///< Greedy extraction of 1 optimal path consuming budget as late as possible
+	KCU_early,  ///< Greedy extraction of 1 optimal path consuming budget as early as possible
+	KCUD,       ///< Greedy extraction of 2 temporally extreme optimal paths (late + early)
+	KCOG,       ///< 1 optimal path + (N - 1) MaxMin L1-orthogonal paths from relaxed pool
+	KCOGL,      ///< Lexicographical MaxMin L1-orthogonal selection: P_opt first, then P_cand
+};
 
+/**
+ * @brief Statistical summary produced by Monte Carlo robustness validation (see [5], Sec. 6.4).
+ */
+struct MonteCarlo_Result{
+	double mean_cost;               ///< Empirical expected average cost (EAC_hat) over N_MC scenarios
+	double std_dev;                 ///< Empirical standard deviation (sigma_hat) of simulated costs
+	double ci_lower;                ///< Lower bound of the 95% confidence interval (CLT / Slutsky)
+	double ci_upper;                ///< Upper bound of the 95% confidence interval (CLT / Slutsky)
+	double worst_case_simulated;    ///< Maximum cost observed across all simulated scenarios (WCS <= TWC)
+};
+
+// =====================================================================================
+// ==================== DISTANCE METRIC, DFS EXTRACTION & EXPORT =======================
+// =====================================================================================
+
+/**
+ * @brief Computes the Manhattan (L1) distance between two scenario paths in budget-consumption space.
+ *
+ * Evaluates the divergence between two paths A and B of length T based on their per-period
+ * marginal uncertainty budget expenditure $\delta_t = j_t - i_t >= 0$ (see [5], Sec. 5.4.3):
+ *     d_L1(A, B) = sum_{t=1}^T |delta_t^A - delta_t^B|.
+ *
+ * @note  The metric operates on unsigned marginal budget shifts (j - i), which is directly
+ *        aligned with the untyped potential formulation P'_{G'} (Portoleau [1]) where each
+ *        active arc simultaneously covers both upward and downward demand shifts.
+ *
+ * @param pathA First scenario path (size T).
+ * @param pathB Second scenario path (size T).
+ * @return      Non-negative integer L1 distance between pathA and pathB (0 if sizes differ).
+ *
+ * @complexity  O(T)
+ */
 int calculate_L1_distance(const Path& pathA, const Path& pathB){
 	if(pathA.size() != pathB.size()) return 0;
 
@@ -162,31 +253,35 @@ int calculate_L1_distance(const Path& pathA, const Path& pathB){
 	for(size_t k = 0; k < pathA.size(); k++){
 		int delta_A = pathA[k].j - pathA[k].i;
 		int delta_B = pathB[k].j - pathB[k].i;
-		sum_diff += abs(delta_A - delta_B); 	// Manhattan local distance
+		sum_diff += abs(delta_A - delta_B); 	// Local marginal budget difference |delta_t^A - delta_t^B|
 	}
 
 	return sum_diff;
 }
 
-// =========================================== Recursive extraction of worst-case scenarios following a Depth-First Search
-
 /**
- * @brief Extraction récursive des scénarios par parcours en profondeur (DFS).
- * 
- * Construit un bassin de candidats en remontant les chemins depuis un état terminal 
- * donné, en respectant rigoureusement le principe d'optimalité de Bellman.
- * 
- * @param t Période temporelle courante lors du backtracking.
- * @param j Budget local consommé à l'instant t.
- * @param pi_value Matrice duale (\pi) issue de la programmation dynamique.
- * @param costs Matrice des coûts locaux de transition c[t][i][j].
- * @param sol Solution nominale (plan de production X) à attaquer.
- * @param current_path Séquence d'arcs en cours d'exploration.
- * @param all_paths (P_all) Ensemble global stockant les chemins complets extraits.
- * @param limit_number_paths (L) Limite d'exploration (troncature du graphe combinatoire).
- * @param eps Tolérance numérique.
- * 
- * @complexity O(L * T * \Gamma)
+ * @brief Recursive Depth-First Search (DFS) backtracking to extract Bellman-optimal paths
+ *        ending at a given terminal state $(t, j)$ in the budget graph DAG.
+ *
+ * Traverses the layered budget graph G backwards from period t down to the unique source
+ * $v_0 = (0, 0)$, following only reachable predecessor states $(t - 1, i)$ satisfying the
+ * Bellman optimality condition within tolerance eps:
+ *     $|pi_{t, j} - (pi_{t-1, i} + c_{t-1, i, t, j}^{(\text{type})})| < eps$,
+ * for both overstocking (type = 0) and backordering (type = 1) transitions.
+ * To prevent combinatorial explosion on dense DAGs, exploration is truncated as soon as
+ * |all_paths| reaches limit_number_paths (L).
+ *
+ * @param t                  Current time layer during backtracking (starts at T, terminates at 0).
+ * @param j                  Cumulative uncertainty budget consumed up to period t ($0 <= j <= \Gamma$).
+ * @param pi_value           DP longest-path potential table $\pi[t][j]$ from compute_forward_dp().
+ * @param costs              4D arc cost tensor costs[t][i][j][type] from budget_graph_cost().
+ * @param sol                Current master solution (providing instance deviations Delta_t).
+ * @param current_path       Working stack of Arc_Decision objects along the active recursion branch.
+ * @param all_paths          Output pool collecting extracted chronological paths (t = 1 .. T).
+ * @param limit_number_paths Truncation cap L on the total number of extracted paths.
+ * @param eps                Numerical tolerance for floating-point Bellman equality checks.
+ *
+ * @complexity               O(L * T * Gamma)
  */
 void extract_paths_dfs(
 			int t,                                                  
@@ -203,27 +298,27 @@ void extract_paths_dfs(
 		return;
 	}
 
-	// If we went back to the beginning we stop
+	// Base case: reached source node v_0 = (0, 0); reverse branch to restore chronological order (1 .. T)
 	if(t == 0){
-		Path reversed_path = current_path;	// Because we start at the end, we have to reverse the path of this branch
+		Path reversed_path = current_path;
 		reverse(reversed_path.begin(), reversed_path.end());
 		all_paths.push_back(reversed_path);
 		return;
 	}
 
-	// We are trying to figure out where we came from: what was the budget i to arrive at j at step t
+	// Explore feasible predecessor budgets i at layer t - 1 (at t = 1, only source i = 0 exists)
 	int i_end = (t == 1) ? 0 : j;
 	for(int i = 0; i <= i_end; i++){
 		if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
 		if(j <= i + sol.inst.deltat[t-1]){
-			if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps){	// Type 0
+			if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps){	// Type 0: overstocking
 				Arc_Decision arc = {t, i, j, 0};
 				current_path.push_back(arc);
 				extract_paths_dfs(t-1, i, pi_value, costs, sol, current_path, all_paths, limit_number_paths, eps);
 				current_path.pop_back();
 			}
 			
-			if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps){	// Type 1
+			if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps){	// Type 1: backordering
 				Arc_Decision arc = {t, i, j, 1};
 				current_path.push_back(arc);
 				extract_paths_dfs(t-1, i, pi_value, costs, sol, current_path, all_paths, limit_number_paths, eps);
@@ -233,8 +328,20 @@ void extract_paths_dfs(
 	}
 }
 
-// =========================================== Function to export the complete graph for visualization
-
+/**
+ * @brief Exports the complete budget graph G = (V, A) and highlighted partial subgraph G''
+ *        to a timestamped JSON file under `graph_visualization/` for visual inspection.
+ *
+ * Serializes horizon T, budget Gamma, all node potentials pi[t][b], and all feasible
+ * transitions (source, target, attack type, arc cost, and membership flag `is_worst`).
+ *
+ * @param sol      Current master solution (providing T, Gamma, and Delta_t).
+ * @param pi_value DP node potential matrix pi[t][b].
+ * @param costs    4D arc cost tensor costs[t][i][j][type].
+ * @param arcbool  4D binary indicator tensor of arcs selected in the partial budget graph.
+ *
+ * @complexity     O(T * Gamma^2)
+ */
 void export_budget_graph_json(
 		const Solution& sol, 
 		const vector<vector<double> >& pi_value, 
@@ -303,9 +410,14 @@ void export_budget_graph_json(
 	output.close();
 }
 
-// =========================================== Misc.
+// =====================================================================================
+// ============================== MISCELLANEOUS UTILITIES ==============================
+// =====================================================================================
 
-// Display a double vector, for debugging
+/**
+ * @brief Prints a vector of double-precision values to stdout.
+ * @param v Input vector to display.
+ */
 void display_vector_double(const vector<double>& v){
 	for(size_t i = 0; i < v.size(); ++i){
 		cout << v[i] << " ";
@@ -314,7 +426,10 @@ void display_vector_double(const vector<double>& v){
 	cout << endl;
 }
 
-// Display an int vector, for debugging
+/**
+ * @brief Prints a vector of integers to stdout.
+ * @param v Input vector to display.
+ */
 void display_vector_int(const vector<int>& v){
 	for(size_t i = 0; i < v.size(); ++i){
 		cout << v[i] << " ";
@@ -323,12 +438,27 @@ void display_vector_int(const vector<int>& v){
 	cout << endl;
 }
 
+/**
+ * @brief Converts a boolean flag to its binary string representation ("1" or "0").
+ * @param b Boolean value.
+ * @return  "1" if b is true, "0" otherwise.
+ */
 string BoolToString(bool b){
 	return b ? "1" : "0";
 }
 
-// =========================================== Instance related code
+// =====================================================================================
+// ============================ INSTANCE LOADING & PARSING =============================
+// =====================================================================================
 
+/**
+ * @brief Converts a marginal per-period sequence (e.g., $d_t$ or $x_t$) into its cumulative
+ *        prefix-sum sequence ($D_t = \sum_{k=1}^t d_k$ or $X_t = \sum_{k=1}^t x_k)$.
+ *
+ * @param data Marginal per-period values (size T).
+ * @return     Cumulative values (size T).
+ * @complexity O(T)
+ */
 vector<double> standardToCumul(const vector<double>& data){
 	vector<double> cumul;
 	double tmp = 0.0;
@@ -341,6 +471,14 @@ vector<double> standardToCumul(const vector<double>& data){
 	return cumul;
 }
 
+/**
+ * @brief Converts a cumulative sequence (e.g., $D_t$ or $X_t$) back into marginal per-period
+ *        increments ($d_1 = D_1$, $d_t = D_t - D_{t-1} for t >= 2$).
+ *
+ * @param data Cumulative values (size T).
+ * @return     Marginal per-period values (size T).
+ * @complexity O(T)
+ */
 vector<double> cumulToStandard(const vector<double>& data){
 	vector<double> stand;
 	if(data.empty()) return stand;
@@ -353,7 +491,17 @@ vector<double> cumulToStandard(const vector<double>& data){
 	return stand;
 }
 
-// Read an instance from psplib problem 58 pspInstance
+/**
+ * @brief Reads a multi-product CSPLib/PSPLib-formatted lot-sizing instance and aggregates
+ *        all products into a single-item CLSP with fixed default cost parameters.
+ *
+ * Sets cI = 3, cB = 6, cP = 3, bP = 10, and Delta_t = floor(D_hat_t / 2).
+ * Note: cumulative capacity bounds inst.X are not populated by this reader.
+ *
+ * @param filename Path to the instance text file.
+ * @param budget   Global uncertainty budget Gamma.
+ * @return         Populated Instance struct.
+ */
 Instance read_instance_psplib(string filename, int budget){
 	ifstream file(filename.c_str());
 	Instance inst;
@@ -393,7 +541,17 @@ Instance read_instance_psplib(string filename, int budget){
 	return inst;
 }
 
-// Use this if you want to fix parameters
+/**
+ * @brief Reads the small hand-worked didactic instance used to trace and verify
+ *        Adversarial Benders iterations analytically (see [5], Annex T).
+ *
+ * Fixes stationary costs (cI = 1, cB = 2, cP = 0, bP = 10), deviations
+ * (Delta_1 = 1, Delta_t = 2 for t >= 2), and cumulative capacity bounds X_bar_t = D_hat_t.
+ *
+ * @param filename Path to the parsed didactic instance file.
+ * @param budget   Global uncertainty budget Gamma (typically Gamma = 2).
+ * @return         Populated Instance struct.
+ */
 Instance read_hand_instance(string filename, int budget){
 	ifstream file(filename.c_str());
 	Instance inst;
@@ -440,7 +598,27 @@ Instance read_hand_instance(string filename, int budget){
 	return inst;
 }
 
-// Use this to read an instance generated by Python
+/**
+ * @brief Reads a synthetic lot-sizing instance generated by `generate_random_instances.py`.
+ *
+ * File format:
+ *   - Line 1: T (number of periods)
+ *   - Line 2: nbProd (number of product references, aggregated into a single item as in [1])
+ *   - Next nbProd lines: marginal demand matrix (nbProd x T)
+ *   - Next line: stationary costs (cI, cB, cP, bP)
+ *   - Next line: cumulative capacity bounds X_bar_t (length T)
+ *   - Optional final line: pre-generated maximum deviations Delta_t (length T), independent of Gamma
+ *
+ * If the optional Delta_t line is absent (legacy instance files), a deterministic fallback
+ * draws integer deviations Delta_t uniformly in [0, max_delta] using a filename-seeded PRNG,
+ * enforcing the non-overlapping interval condition (see [2, 3]):
+ *     D_hat_t + Delta_t <= D_hat_{t+1} - Delta_{t+1}   (forall t in {1, ..., T-1}),
+ * which guarantees monotonicity (D_t <= D_{t+1}) for every path in the budget graph G.
+ *
+ * @param filename Path to the generated instance text file.
+ * @param budget   Global uncertainty budget Gamma.
+ * @return         Populated Instance struct.
+ */
 Instance read_instance_py(string filename, int budget){
 	ifstream file(filename.c_str());
 	Instance inst;
@@ -509,6 +687,20 @@ Instance read_instance_py(string filename, int budget){
 	return inst;
 }
 
+/**
+ * @brief Reads a base demand file and randomizes costs, capacities, and local uncertainty
+ *        bounds on the fly (alternative to Python pre-generation).
+ *
+ * Draws stationary costs uniformly in [10, 19] (following [1], Sec. 5.5.1), cumulative
+ * capacities in [ub * D_hat_t, (ub + lb) * D_hat_t], and non-overlapping deviations Delta_t
+ * ensuring D_hat_t + Delta_t <= D_hat_{t+1} - Delta_{t+1}.
+ *
+ * @param filename            Path to the base demand file.
+ * @param budget              Global uncertainty budget Gamma.
+ * @param read_instance_rd_lb Relative width parameter for cumulative capacity sampling.
+ * @param read_instance_rd_ub Relative base fraction for cumulative capacity sampling.
+ * @return                    Populated randomized Instance struct.
+ */
 Instance read_instance_randomized(string filename, int budget, double read_instance_rd_lb, double read_instance_rd_ub){
 	ifstream file(filename.c_str());
 	Instance inst;
@@ -574,11 +766,45 @@ Instance read_instance_randomized(string filename, int budget, double read_insta
 	return inst;
 }
 
+/**
+ * @brief Returns a value copy of an Instance struct (legacy helper).
+ * @param inst Source instance.
+ * @return     Copy of inst.
+ */
 Instance duplicate_instance(Instance inst){
 	return inst;
 }
 
-// Returns the graph with all the arc costs for the adversarial subproblem
+// =====================================================================================
+// ==================== BUDGET GRAPH, FORWARD DP & GRAPH OPERATIONS ====================
+// =====================================================================================
+
+/**
+ * @brief Computes the arc cost tensor c[t][i][j][type] of the layered budget graph G = (V, A)
+ *        for a given fixed production plan (X, Y) (see [1], Def. 5; [3]).
+ *
+ * The budget graph G has T + 2 layers:
+ *   - Layer 0: unique source node v_0 = (0, 0)
+ *   - Layers t in {1, ..., T}: Gamma + 1 budget states v_{t, j} (0 <= j <= Gamma)
+ *   - Layer T + 1: unique sink node v_{T+1} = (T+1, 0)
+ *
+ * A transition arc (v_{t-1, i} -> v_{t, j}) exists iff 0 <= j - i <= Delta_t (with i = 0 at t = 1),
+ * representing the consumption of (j - i) budget units at period t. Its cost is split into two
+ * attack directions whose maximum equals the arc weight c_{t-1, i, t, j} of [1], Def. 5:
+ *   - For 1 <= t <= T - 1:
+ *       type 0 (overstocking, D_t = D_hat_t - (j-i)): cI * (X_t - (D_hat_t - (j-i))) + cP * y_t
+ *       type 1 (backordering, D_t = D_hat_t + (j-i)): cB * (D_hat_t + (j-i) - X_t)   + cP * y_t
+ *   - For t = T (incorporating total cumulative sales revenue -bP * min(D_T, X_T)):
+ *       type 0 (overstocking, min = D_T): cI * (X_T - (D_hat_T - (j-i))) - bP * (D_hat_T - (j-i)) + cP * y_T
+ *       type 1 (backordering, min = X_T): cB * (D_hat_T + (j-i) - X_T)   - bP * X_T               + cP * y_T
+ *   - For t = T + 1 (arcs v_{T, i} -> v_{T+1}):
+ *       cost = 0 for all 0 <= i <= Gamma.
+ *
+ * @param sol Fixed master production plan (X, Y) and associated problem instance.
+ * @return    4D tensor of shape [T+2][Gamma+1][Gamma+1][2] containing all arc costs.
+ *
+ * @complexity Time and space: O(T * Gamma^2)
+ */
 vector<vector<vector<vector<double> > > > budget_graph_cost(const Solution& sol){
 	vector<vector<vector<vector<double> > > > costs;
 	costs.resize(sol.inst.T+2);
@@ -610,7 +836,27 @@ vector<vector<vector<vector<double> > > > budget_graph_cost(const Solution& sol)
 	return costs;
 }
 
-// Forward dynamic programming pass on the budget graph (shared by all BA and KC subproblems)
+/**
+ * @brief Executes the forward longest-path dynamic programming pass on the budget graph G = (V, A)
+ *        (shared by all BA, BAO, and KC/BAE adversarial subproblems; see [1], Sec. 5.3.2 & Alg. 10; [3]).
+ *
+ * Computes the Bellman recursion over the layered DAG from source v_0 = (0, 0) to sink v_{T+1}:
+ *   - Initialization: pi[0][0] = 0, and pi[t][j] = NEG_INF for all other states.
+ *   - Transition (t = 1 .. T, 0 <= j <= Gamma):
+ *       pi[t][j] = max_{i <= j, j - i <= Delta_t} ( pi[t-1][i] + max(costs[t][i][j][0], costs[t][i][j][1]) ),
+ *     with i restricted to {0} at t = 1 so that every path originates strictly at v_0 = (0, 0).
+ *   - Sink potential: pi[T+1][0] = max_{0 <= i <= Gamma} pi[T][i].
+ *
+ * Under integer instance data and non-overlapping demand intervals, pi[T+1][0] equals the exact
+ * worst-case cost max_{D in U} Cost(X, D) over the continuous uncertainty polytope U [3].
+ *
+ * @param sol      Fixed master production plan (X, Y) and instance parameters.
+ * @param costs    Precomputed 4D arc cost tensor from budget_graph_cost().
+ * @param pi_value Output 2D table of size [T+2][Gamma+1] storing longest-path potentials pi[t][j].
+ * @return         Worst-case adversarial objective value ub_cost = pi[T+1][0] (current upper bound UB).
+ *
+ * @complexity     O(T * Gamma^2)
+ */
 double compute_forward_dp(
 		const Solution& sol,
 		const vector<vector<vector<vector<double> > > >& costs,
@@ -647,7 +893,20 @@ double compute_forward_dp(
 	return ub_cost;
 }
 
-// Helper to allocate a zero-initialized 4D arcbool tensor
+/**
+ * @brief Allocates a zero-initialized 4D binary arc-indicator tensor representing an empty
+ *        partial budget graph G' = (V, A') with A' = empty set.
+ *
+ * Tensor layout: `arcbool[t][i][j][type] in {0, 1}` of shape [T+2][Gamma+1][Gamma+1][2], where:
+ *   - For 1 <= t <= T: entry [t][i][j][type] == 1 indicates arc (v_{t-1, i} -> v_{t, j}) of
+ *     attack direction `type` (0 = overstock, 1 = backorder) belongs to A'.
+ *   - For t = T + 1:   entry [T+1][i][0][*] == 1 indicates terminal sink arc (v_{T, i} -> v_{T+1}).
+ *
+ * @param T     Planning horizon length.
+ * @param Gamma Global uncertainty budget.
+ * @return      Zero-initialized 4D integer tensor.
+ * @complexity  O(T * Gamma^2)
+ */
 vector<vector<vector<vector<int> > > > alloc_arcbool(int T, int Gamma){
 	return vector<vector<vector<vector<int> > > >(
 		T + 2,
@@ -661,7 +920,16 @@ vector<vector<vector<vector<int> > > > alloc_arcbool(int T, int Gamma){
 	);
 }
 
-// Initialize budget graph with nominal scenario
+/**
+ * @brief Initializes the nominal partial budget graph G_hat (see [1], Sec. 5.4.5, Alg. 11).
+ *
+ * Activates exclusively the zero-deviation path v_0 -> v_{1,0} -> v_{2,0} -> ... -> v_{T,0} -> v_{T+1},
+ * representing the singleton nominal scenario set U_{G_hat} = {D_hat}.
+ *
+ * @param inst Problem instance (providing T and Gamma).
+ * @return     4D binary arc tensor encoding G_hat.
+ * @complexity O(T * Gamma^2) (dominated by allocation)
+ */
 vector<vector<vector<vector<int> > > > init_graph(const Instance& inst){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(inst.T, inst.Gamma);
 
@@ -673,7 +941,16 @@ vector<vector<vector<vector<int> > > > init_graph(const Instance& inst){
 	return arcbool;
 }
 
-// Initialize budget graph with ALL scenarios
+/**
+ * @brief Constructs the complete budget graph G = (V, A) containing all feasible arcs
+ *        (representing the entire integer scenario set U_G = U intersect Z^T).
+ *
+ * Useful for solving the monolithic full-graph MILP P'_G directly as a reference benchmark.
+ *
+ * @param inst Problem instance (providing T, Gamma, and Delta_t).
+ * @return     4D binary arc tensor encoding the complete budget graph G.
+ * @complexity O(T * Gamma^2)
+ */
 vector<vector<vector<vector<int> > > > init_graph_full(const Instance& inst){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(inst.T, inst.Gamma);
 
@@ -697,7 +974,27 @@ vector<vector<vector<vector<int> > > > init_graph_full(const Instance& inst){
 	return arcbool;
 }
 
-// Return the union of budget graphs and indicate whether at least one new effective arc was added
+/**
+ * @brief Computes the union (Merge) of two partial budget graphs G' = (V, A') and G'' = (V, A''):
+ *            Merge(G', G'') = (V, A' union A'')   (see [1], Sec. 5.4.4).
+ *
+ * Merging two partial budget graphs factorizes shared sub-paths and may recombine paths across
+ * shared intermediate nodes, yielding $|U_{Merge(G', G'')}| >= |U_{G'}| + |U_{G''}|$ without
+ * altering correctness or finite termination of Extended Adversarial Benders [1].
+ *
+ * Also sets `added_new_arc = true` iff at least one arc on layers t in {1, ..., T} genuinely
+ * introduces a new constraint into KC_benders_Master (respecting `typed_arcs`), which serves
+ * as a safeguard against numerical cycling near optimality.
+ *
+ * @param arcbool1      Existing master partial budget graph G'.
+ * @param arcbool2      Newly extracted adversarial partial budget graph G''.
+ * @param added_new_arc Output flag set to true iff G'' contributes at least one effective new arc.
+ * @param typed_arcs    If true, Type 0 and Type 1 arcs are tracked distinctly; if false (Portoleau [1]),
+ *                      an arc (t, i, j) is already covered whenever either type was previously active.
+ * @return              Merged 4D binary arc tensor representing (V, A' union A'').
+ *
+ * @complexity          O(T * Gamma^2)
+ */
 vector<vector<vector<vector<int> > > > merge_budget_graph(
 		const vector<vector<vector<vector<int> > > >& arcbool1,
 		const vector<vector<vector<vector<int> > > >& arcbool2,
@@ -733,7 +1030,16 @@ vector<vector<vector<vector<int> > > > merge_budget_graph(
 	return merge_arcbool;
 }
 
-// Check whether a demand scenario is already present in the scenario list
+/**
+ * @brief Checks whether a cumulative demand scenario vector is already present in a scenario
+ *        list U within L_infinity tolerance `tol` (used for deduplication / anti-cycling in BA & BAO).
+ *
+ * @param scenarios Existing list of cumulative demand scenarios U.
+ * @param cand      Candidate cumulative demand scenario D = (D_1, ..., D_T).
+ * @param tol       Element-wise equality tolerance (default 1e-4).
+ * @return          true if an identical scenario already exists in `scenarios`, false otherwise.
+ * @complexity      O(|U| * T)
+ */
 bool scenario_exists(const vector<vector<double> >& scenarios, const vector<double>& cand, double tol = 1e-4){
 	for(size_t o = 0; o < scenarios.size(); o++){
 		if(scenarios[o].size() != cand.size()) continue;
@@ -749,8 +1055,23 @@ bool scenario_exists(const vector<vector<double> >& scenarios, const vector<doub
 	return false;
 }
 
-// =========================================== Solution related code
+// =====================================================================================
+// ==================== SOLUTION EVALUATION & MONTE CARLO VALIDATION ===================
+// =====================================================================================
 
+/**
+ * @brief Evaluates the exact total cost Cost(X, D) of a production plan (X, Y) under a given
+ *        cumulative demand scenario D = (D_1, ..., D_T) (see [1], Sec. 5.1 & 5.3.1):
+ *            Cost(X, D) = sum_{t=1}^T [ max(cI * (X_t - D_t), cB * (D_t - X_t)) + cP * y_t ] - bP * min(D_T, X_T).
+ *
+ * Since selling price bP is stationary and cumulative sales satisfy $\sum_{t=1}^T s_t = \min(D_T, X_T)$,
+ * the total revenue term simplifies to -bP * min(D_T, X_T).
+ *
+ * @param sol Production plan (X, Y) and stationary cost parameters.
+ * @param Dt  Cumulative demand realization D = (D_1, ..., D_T) (size T).
+ * @return    Exact scalar objective value (penalties + setups - sales revenue).
+ * @complexity O(T)
+ */
 double objective_value(const Solution& sol, const vector<double>& Dt){
 	double obj = 0.0;
 
@@ -763,7 +1084,27 @@ double objective_value(const Solution& sol, const vector<double>& Dt){
 	return obj;
 }
 
-// The Monte Carlo simulation returns statistical results including mean cost, standard deviation, confidence interval, and worst-case simulated cost
+/**
+ * @brief Validates the empirical robustness and economic stability of a fixed production plan X*
+ *        via Monte Carlo simulation over `num_scenarios` random realizations D in U (see [5], Sec. 6.4).
+ *
+ * For each simulated scenario k in {1, ..., N_MC}:
+ *   - Period indices are randomly shuffled (using a fixed seed 42 for reproducibility) so that
+ *     the global budget Gamma is not systematically depleted during early periods.
+ *   - For each period t in shuffled order, a continuous perturbation is drawn uniformly in
+ *     [-max_var, +max_var], where max_var = min(Delta_t, Gamma - budget_used).
+ *   - Under the non-overlapping interval property (D_hat_t + Delta_t <= D_hat_{t+1} - Delta_{t+1}),
+ *     every generated scenario D satisfies D in U (including monotonicity D_t <= D_{t+1}).
+ *
+ * Computes the empirical mean cost (EAC_hat), standard deviation (sigma_hat), 95% confidence
+ * interval via the Central Limit Theorem and Slutsky's theorem (EAC_hat +/- 1.96 * sigma_hat / sqrt(N_MC)),
+ * and the worst-case simulated cost (WCS), which must satisfy WCS <= TWC (Benders guarantee).
+ *
+ * @param sol           Fixed robust production plan X* to evaluate.
+ * @param num_scenarios Number of i.i.d. random demand scenarios N_MC (e.g., 10,000).
+ * @return              MonteCarlo_Result containing EAC_hat, sigma_hat, 95% CI, and WCS.
+ * @complexity          O(N_MC * T)
+ */
 MonteCarlo_Result run_monte_carlo(const Solution& sol, int num_scenarios){
 	vector<double> simulated_costs(num_scenarios);
 	double sum_costs = 0.0;
@@ -819,9 +1160,41 @@ MonteCarlo_Result run_monte_carlo(const Solution& sol, int num_scenarios){
 // ========================================================================================================================================================================================================
 
 /**
- * @brief Master problem for KC Benders Decomposition.
- * @param typed_arcs If false (default, Portoleau's thesis): any active arc (t,i,j) adds both Type 0 and Type 1 constraints (sign factorization).
- *                   If true: Type 0 and Type 1 arcs are enforced separately (strictly matching individual demand directions for comparison with BAU/BAUD).
+ * @brief Solves the compact potential-based Master MILP P'_{G'} for Extended Adversarial Benders /
+ *        Knowledge Compilation (BAE / KC) on a partial budget graph G' = (V, A') (see [1], Sec. 5.4.2, Eq. 5.6–5.13).
+ *
+ * By dualizing the inner adversarial longest-path problem on the DAG G' = (V, A'), the min-max
+ * problem min_{X in X_poly} max_{D in U_{G'}} Cost(X, D) is reformulated as a single-level MILP
+ * using node potential variables pi_{t, j} (representing the longest-path cost from v_0 to v_{t, j}):
+ *
+ *   min   pi_{T+1, 0}
+ *   s.t.  pi_{t, j} - pi_{t-1, i} >= cI * (X_t - (D_hat_t - (j-i))) + cP * y_t                         [1 <= t <= T-1, a_{t,i,j} in A']  (Eq. 5.6)
+ *         pi_{t, j} - pi_{t-1, i} >= cB * (D_hat_t + (j-i) - X_t)   + cP * y_t                         [1 <= t <= T-1, a_{t,i,j} in A']  (Eq. 5.7)
+ *         pi_{T, j} - pi_{T-1, i} >= cI * (X_T - (D_hat_T - (j-i))) + cP * y_T - bP * (D_hat_T - (j-i))[t = T,         a_{T,i,j} in A']  (Eq. 5.8)
+ *         pi_{T, j} - pi_{T-1, i} >= cB * (D_hat_T + (j-i) - X_T)   + cP * y_T - bP * X_T              [t = T,         a_{T,i,j} in A']  (Eq. 5.9)
+ *         pi_{T+1, 0} - pi_{T, i} >= 0                                                                 [active nodes v_{T, i}]           (Eq. 5.10)
+ *         pi_{0, 0} = 0,  pi_{t, j} in R                                                                                                 (Eq. 5.11)
+ *         X_t - X_{t-1} <= M * y_t  (t >= 2),   X_1 <= M * y_1,   M = D_hat_T + Gamma                                                    (Eq. 5.12–5.13)
+ *         0 <= X_t <= X_bar_t,   X_t >= X_{t-1},   y_t in {0, 1}.
+ *
+ * Model size: O(|A'| + Gamma) constraints, O(|A'| + Gamma) active continuous variables, and O(T) binary variables,
+ * while encoding a potentially exponential number of scenarios U_{G'}.
+ *
+ * Two arc-modeling modes are supported via `typed_arcs`:
+ *   - `typed_arcs == false` (default, faithful to Portoleau [1]): any active arc (t, i, j) enforces
+ *     both Eq. (5.6)/(5.8) (D_minus = D_hat_t - (j-i)) and Eq. (5.7)/(5.9) (D_plus = D_hat_t + (j-i)),
+ *     performing implicit sign factorization (2^k sign combinations per k-period attack path).
+ *   - `typed_arcs == true` (ablation mode): enforces only the specific demand realization D_minus (Type 0)
+ *     or D_plus (Type 1) recorded in `arcsol`, with both stock and backorder epigraph bounds evaluated at
+ *     that fixed demand so the master cannot artificially incur negative holding/backorder costs.
+ *
+ * @param inst       Problem instance (T, Gamma, costs, nominal demands, deviations, capacities).
+ * @param arcsol     4D binary arc tensor encoding the current partial budget graph G' = (V, A').
+ * @param typed_arcs If false, use untyped arcs (Portoleau [1]); if true, enforce Type 0 / Type 1 separately.
+ * @return           Optimal master Solution (X, x, Y, and lower bound obj_val = pi_{T+1, 0}).
+ *
+ * @note             Uses identical CPLEX solver settings as BA_benders_Master (default 1e-4 MIP gap)
+ *                   to ensure fair runtime and objective comparisons across all methods.
  */
 Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vector<int> > > >& arcsol, bool typed_arcs = false){
 	Solution sol;
@@ -863,7 +1236,7 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 		model.add(X[t] >= X[t-1]);
 	}
 
-	for(int t = 1; t < inst.T; t++){			// Ctr 6 & 7 (periods 1 .. T-1)
+	for(int t = 1; t < inst.T; t++){			// Eq. (5.6)–(5.7) in [1]: potential constraints for periods 1 .. T-1
 		int i_end = (t == 1) ? 0 : inst.Gamma;
 		for(int i = 0; i <= i_end; i++){
 			for(int j = i; j < inst.Gamma+1; j++){
@@ -899,7 +1272,7 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 	int t_end = inst.T;
 	int i_end_T = (t_end == 1) ? 0 : inst.Gamma;
 
-	for(int i = 0; i <= i_end_T; i++){			// Ctr 8 & 9 (period T)
+	for(int i = 0; i <= i_end_T; i++){			// Eq. (5.8)–(5.9) in [1]: potential constraints for terminal period T
 		for(int j = i; j < inst.Gamma+1; j++){
 			if(j > i + inst.deltat[t_end-1]) continue;
 			bool has0 = (arcsol[t_end][i][j][0] == 1);
@@ -925,7 +1298,7 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 		}
 	}
 
-	for(int i = 0; i < inst.Gamma+1; i++){		// Ctr 10  
+	for(int i = 0; i < inst.Gamma+1; i++){		// Eq. (5.10) in [1]: terminal sink constraints pi_{T+1} >= pi_{T, i}
 		if(pibool[t_end][i] == 1){
 			model.add(pi[t_end+1][0] - pi[t_end][i] >= 0);
 		}
@@ -933,12 +1306,12 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 	
 	double M = inst.Dt[inst.T-1] + inst.Gamma;
 	
-	for(int t = 1; t < inst.T; t++){			// Ctr 11
+	for(int t = 1; t < inst.T; t++){			// Eq. (5.12) in [1]: Big-M setup linking (t >= 2)
 		model.add(X[t] - X[t-1] <= M*Y[t]);
 	}
 
-	model.add(X[0] <= M*Y[0]);					// Ctr 12
-	model.add(pi[0][0] == 0);					// Ctr 13                      
+	model.add(X[0] <= M*Y[0]);					// Eq. (5.13) in [1]: Big-M setup linking (t = 1)
+	model.add(pi[0][0] == 0);					// Eq. (5.11) in [1]: source potential normalization pi_0 = 0
 	pibool[0][0] = 1;
 	pibool[inst.T+1][0] = 1;
 
@@ -973,7 +1346,33 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 	return sol;
 }
 
-// KC Few (BAE_Few) && KC All (BAE_All)
+/**
+ * @brief Adversarial subproblem for Portoleau's Extended Adversarial Benders: BAE_All (KCA)
+ *        and BAE_Few (KCF) (see [1], Sec. 5.4.3 & 5.5.2, Alg. 10; [2], Alg. 2).
+ *
+ * 1. Forward pass: computes exact longest-path potentials pi[t][j] and worst-case cost
+ *    ub_cost = pi[T+1][0] via compute_forward_dp().
+ * 2. Terminal relaxation: marks terminal nodes (T, i) whose potential satisfies
+ *    pi[T][i] >= sub_OPT - eps, where sub_OPT = ub_cost - (1 - tau) * |ub_cost| (signed-safe
+ *    relaxation threshold for tau = approx_coeff in [0, 1]), always retaining at least one
+ *    strictly optimal terminal node to guarantee Benders convergence.
+ * 3. Layer-by-layer backtracking (t = T down to 1): for each marked node (t, j), collects all
+ *    Bellman-optimal incoming arcs (both Type 0 and Type 1) and selects:
+ *      - `SelectAll` (p_few >= 1.0): every optimal incoming arc (all worst-case paths).
+ *      - `SelectFew` (p_few < 1.0, typically p_few = 1/T): systematically the first arc, plus
+ *        each remaining optimal incoming arc independently with Bernoulli probability p_few.
+ *
+ * @param sol              Fixed master production plan (X, Y).
+ * @param approx_coeff     Relaxation parameter tau in [0, 1] (tau = 1 restricts to optimal terminal nodes).
+ * @param use_graph_export If true, exports the budget graph and extracted subgraph to JSON.
+ * @param ub_cost          Output reference receiving the exact worst-case cost pi[T+1][0] (UB).
+ * @param eps              Numerical tolerance for Bellman optimality checks.
+ * @param p_few            Bernoulli arc-selection probability (1.0 for BAE_All, 1/T for BAE_Few).
+ * @param rng              Mersenne Twister PRNG passed by reference for deterministic reproducibility.
+ * @return                 4D binary arc tensor encoding the extracted partial budget graph G''.
+ *
+ * @complexity             O(T * Gamma^2)
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem(const Solution& sol, double approx_coeff, bool use_graph_export, double& ub_cost, double eps, double p_few, mt19937& rng){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1043,7 +1442,30 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem(const Solution& sol
 	return arcbool;
 }
 
-// KCRDK
+/**
+ * @brief Adversarial subproblem for KCRDK (Knowledge Compilation with Random K paths; see [5], Sec. 5.6).
+ *
+ * Extracts up to N = nb_path_to_select paths into a partial budget graph G'' as follows:
+ *   1. Runs forward DP to obtain pi[t][j] and ub_cost.
+ *   2. Extracts up to L optimal paths (P_opt) via DFS and retains P_opt[0] unconditionally
+ *      to guarantee strict master bound improvement and finite convergence.
+ *   3. Pools remaining optimal paths with DFS-extracted strictly suboptimal paths whose terminal
+ *      cost lies in [sub_OPT, ub_cost), shuffles the combined pool uniformly, and draws up to
+ *      (N - 1) additional paths.
+ *   4. Encodes the union of arcs of the selected paths into `arcbool`.
+ *
+ * @param sol                Fixed master production plan (X, Y).
+ * @param approx_coeff       Relaxation coefficient tau in [0, 1] defining sub_OPT.
+ * @param nb_path_to_select  Strict path quota N returned to the master per iteration.
+ * @param use_graph_export   If true, exports the extracted subgraph to JSON.
+ * @param limit_number_paths DFS truncation limit L per candidate pool.
+ * @param ub_cost            Output reference receiving the exact worst-case cost (UB).
+ * @param eps                Numerical tolerance for Bellman equality checks.
+ * @param rng                Seeded PRNG for reproducible shuffling.
+ * @return                   4D binary arc tensor encoding G''.
+ *
+ * @complexity               O(T * Gamma^2 + L * T * Gamma)
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDK(const Solution& sol, double approx_coeff, int nb_path_to_select, bool use_graph_export, int limit_number_paths, double& ub_cost, double eps, mt19937& rng){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1106,7 +1528,30 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDK(const Solution&
 	return arcbool;
 }
 
-// KCRDKL
+/**
+ * @brief Adversarial subproblem for KCRDKL (Lexicographical Prioritized Random K; see [5], Sec. 5.6 & Annex P).
+ *
+ * Serves as the stochastic baseline against KCOGL using the same two-tier lexicographical priority:
+ *   - Phase 1 (Optimal priority): extracts up to L optimal paths P_opt via DFS, shuffles them,
+ *     and fills up to quota N from P_opt first.
+ *   - Phase 2 (Relaxed completion): only if |selected_paths| < N, extracts suboptimal paths
+ *     from terminal nodes in [sub_OPT, ub_cost), shuffles them, and completes up to quota N.
+ *
+ * Comparing KCOGL against KCRDKL isolates the value of spatial MaxMin dispersion over uniform
+ * random diversification at identical quota N and cost priority.
+ *
+ * @param sol                Fixed master production plan (X, Y).
+ * @param approx_coeff       Relaxation coefficient tau in [0, 1].
+ * @param nb_path_to_select  Strict path quota N per iteration.
+ * @param use_graph_export   If true, exports the extracted subgraph to JSON.
+ * @param limit_number_paths DFS truncation limit L per pool.
+ * @param ub_cost            Output reference receiving the exact worst-case cost (UB).
+ * @param eps                Numerical tolerance for Bellman equality checks.
+ * @param rng                Seeded PRNG for reproducible shuffling.
+ * @return                   4D binary arc tensor encoding G''.
+ *
+ * @complexity               O(T * Gamma^2 + L * T * Gamma)
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDKL(const Solution& sol, double approx_coeff, int nb_path_to_select, bool use_graph_export, int limit_number_paths, double& ub_cost, double eps, mt19937& rng){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1171,7 +1616,23 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDKL(const Solution
 	return arcbool;
 }
 
-// KCU_late
+/**
+ * @brief Adversarial subproblem for KCU_late (Knowledge Compilation with a Unique optimal path,
+ *        late budget consumption; see [5], Sec. 5.1 & Annex H).
+ *
+ * Avoids DFS overhead by performing a deterministic greedy backtracking pass from the lowest
+ * optimal terminal budget j* at layer T. At each period t = T down to 1, it scans feasible
+ * predecessors in ascending order (i = 0 -> current_j), picking the smallest valid i. This
+ * maximizes the jump (current_j - i) at late periods, concentrating uncertainty expenditure
+ * as late as possible in the planning horizon.
+ *
+ * @param sol     Fixed master production plan (X, Y).
+ * @param eps     Numerical tolerance for Bellman equality checks.
+ * @param ub_cost Output reference receiving the exact worst-case cost (UB).
+ * @return        4D binary arc tensor containing the single optimal late-consumption path.
+ *
+ * @complexity    O(T * Gamma^2) for forward DP + O(T * Gamma) for greedy backtracking.
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_late(const Solution& sol, double eps, double& ub_cost){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1191,7 +1652,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_late(const S
 	}
 
 	if(current_j != -1){
-		arcbool[sol.inst.T+1][current_j][0][0] = 1;	// Connexion T -> T+1
+		arcbool[sol.inst.T+1][current_j][0][0] = 1;	// Connection T -> T+1
 		arcbool[sol.inst.T+1][current_j][0][1] = 1;
 		for(int t = sol.inst.T; t > 0; t--){		// Explore arcs in increasing order i = 0 -> current_j
 			bool found_arc = false;
@@ -1222,7 +1683,21 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_late(const S
 	return arcbool;
 }
 
-// KCU_early
+/**
+ * @brief Adversarial subproblem for KCU_early (Knowledge Compilation with a Unique optimal path,
+ *        early budget consumption; see [5], Sec. 5.1).
+ *
+ * Symmetric counterpart of KCU_late: starts from the highest optimal terminal budget j* at
+ * layer T and scans predecessors in descending order (i = current_j -> 0), minimizing the
+ * budget spent at late periods and pushing uncertainty consumption as early as possible.
+ *
+ * @param sol     Fixed master production plan (X, Y).
+ * @param eps     Numerical tolerance for Bellman equality checks.
+ * @param ub_cost Output reference receiving the exact worst-case cost (UB).
+ * @return        4D binary arc tensor containing the single optimal early-consumption path.
+ *
+ * @complexity    O(T * Gamma^2) for forward DP + O(T * Gamma) for greedy backtracking.
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_early(const Solution& sol, double eps, double& ub_cost){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1242,7 +1717,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_early(const 
 	}
 
 	if(current_j != -1){
-		arcbool[sol.inst.T+1][current_j][0][0] = 1;	// Connexion T -> T+1
+		arcbool[sol.inst.T+1][current_j][0][0] = 1;	// Connection T -> T+1
 		arcbool[sol.inst.T+1][current_j][0][1] = 1;
 		for(int t = sol.inst.T; t > 0; t--){		// Explore arcs in decreasing order i = current_j -> 0
 			bool found_arc = false;
@@ -1273,7 +1748,28 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_early(const 
 	return arcbool;
 }
 
-// KCUD
+/**
+ * @brief Adversarial subproblem for KCUD (Knowledge Compilation with Two Temporally Distant
+ *        Optimal Paths; see [5], Sec. 5.2 & Annex K).
+ *
+ * Exploits the DP potential matrix to extract two temporally extreme optimal paths in O(T * Gamma)
+ * without running DFS, and factorizes their shared sub-paths directly inside `arcbool`:
+ *   1. Late-consumption extreme: starts at `start_j_late` (lowest optimal terminal budget) and
+ *      scans predecessors upward (i = 0 -> current_j).
+ *   2. Early-consumption extreme: starts at `start_j_early` (highest optimal terminal budget) and
+ *      scans predecessors downward (i = current_j -> 0).
+ *
+ * Note: Both passes are always executed even when `start_j_late == start_j_early` (e.g., when
+ * all optimal scenarios exhaust the full budget Gamma), since distinct extreme paths can still
+ * diverge at intermediate periods t < T.
+ *
+ * @param sol     Fixed master production plan (X, Y).
+ * @param eps     Numerical tolerance for Bellman equality checks.
+ * @param ub_cost Output reference receiving the exact worst-case cost (UB).
+ * @return        4D binary arc tensor encoding the union of the two extreme optimal paths.
+ *
+ * @complexity    O(T * Gamma^2) for forward DP + O(T * Gamma) for dual greedy backtracking.
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_Dual(const Solution& sol, double eps, double& ub_cost){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1293,7 +1789,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_Dual(const S
 		}
 	}
 	
-	if(start_j_late != -1){								// Connexion to the sink
+	if(start_j_late != -1){								// Connection to the sink (T -> T+1)
 		arcbool[sol.inst.T+1][start_j_late][0][0] = 1;
 		arcbool[sol.inst.T+1][start_j_late][0][1] = 1;
 		arcbool[sol.inst.T+1][start_j_early][0][0] = 1;
@@ -1355,7 +1851,29 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_Dual(const S
 	return arcbool;
 }
 
-// KCOG
+/**
+ * @brief Adversarial subproblem for KCOG (Knowledge Compilation with Spatial Orthogonality;
+ *        see [5], Sec. 5.4 & Annex N).
+ *
+ * Extracts up to N spatially diverse adversarial paths using greedy MaxMin dispersion:
+ *   1. Extracts P_opt via DFS and unconditionally selects P_opt[0] (convergence guarantee).
+ *   2. Forms a single combined candidate pool from the remaining optimal paths and DFS-extracted
+ *      strictly suboptimal paths in [sub_OPT, ub_cost).
+ *   3. Iteratively adds the candidate path maximizing its minimum L1 distance to the already
+ *      selected set: argmax_{p in Pool} min_{s in P_sel} d_L1(p, s), until |P_sel| == N.
+ *   4. Factorizes all selected paths into the partial budget graph `arcbool`.
+ *
+ * @param sol                Fixed master production plan (X, Y).
+ * @param approx_coeff       Relaxation coefficient tau in [0, 1].
+ * @param nb_path_to_select  Strict path quota N per iteration.
+ * @param use_graph_export   If true, exports the extracted subgraph to JSON.
+ * @param limit_number_paths DFS truncation limit L per pool.
+ * @param ub_cost            Output reference receiving the exact worst-case cost (UB).
+ * @param eps                Numerical tolerance for Bellman equality checks.
+ * @return                   4D binary arc tensor encoding G''.
+ *
+ * @complexity               O(T * Gamma^2 + L * T * Gamma + L * N^2 * T)
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OG(const Solution& sol, double approx_coeff, int nb_path_to_select, bool use_graph_export, int limit_number_paths, double& ub_cost, double eps){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1432,7 +1950,28 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OG(const Solution& 
 	return arcbool;
 }
 
-// KCOGL
+/**
+ * @brief Adversarial subproblem for KCOGL (Lexicographical Spatial Orthogonality;
+ *        see [5], Sec. 5.5 & Annex O).
+ *
+ * Refines KCOG with a lexicographical two-phase MaxMin selection strategy so that strictly
+ * optimal worst-case paths are never discarded in favor of distant suboptimal ones:
+ *   - Phase 1: selects P_opt[0] (convergence guarantee), then applies greedy MaxMin L1
+ *     dispersion exclusively over the remaining optimal pool P_opt until |P_sel| == N or P_opt is empty.
+ *   - Phase 2: only if |P_sel| < N, extracts suboptimal paths in [sub_OPT, ub_cost) via DFS
+ *     and completes P_sel via MaxMin L1 dispersion against the current P_sel.
+ *
+ * @param sol                Fixed master production plan (X, Y).
+ * @param approx_coeff       Relaxation coefficient tau in [0, 1].
+ * @param nb_path_to_select  Strict path quota N per iteration.
+ * @param use_graph_export   If true, exports the extracted subgraph to JSON.
+ * @param limit_number_paths DFS truncation limit L per pool.
+ * @param ub_cost            Output reference receiving the exact worst-case cost (UB).
+ * @param eps                Numerical tolerance for Bellman equality checks.
+ * @return                   4D binary arc tensor encoding G''.
+ *
+ * @complexity               O(T * Gamma^2 + L * T * Gamma + L * N^2 * T)
+ */
 vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution& sol, double approx_coeff, int nb_path_to_select, bool use_graph_export, int limit_number_paths, double& ub_cost, double eps){
 	vector<vector<vector<vector<int> > > > arcbool = alloc_arcbool(sol.inst.T, sol.inst.Gamma);
 	vector<vector<double> > pi_value;
@@ -1529,6 +2068,32 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution&
 	return arcbool;
 }
 
+/**
+ * @brief Main iterative loop of the Extended Adversarial Benders / Knowledge Compilation
+ *        method (BAE / KC; see [1], Sec. 5.4.5, Alg. 11; [2], Alg. 3).
+ *
+ * Algorithm workflow:
+ *   1. Initializes the partial budget graph to the nominal path G' <- G_hat and solves the
+ *      initial master MILP P'_{G'} to obtain production plan X and lower bound LB = sol.obj_val.
+ *   2. Dispatches the selected adversarial subproblem (`method`) to compute exact upper bound
+ *      UB = ub_cost and extract a partial budget graph G'' of worst-case / relaxed scenarios.
+ *   3. Checks convergence: stops if UB <= LB + benders_tol (where benders_tol accounts for
+ *      CPLEX's default 1e-4 relative MIP gap) or if Merge(G', G'') adds no effective new arc.
+ *   4. Updates G' <- Merge(G', G'') and re-solves P'_{G'} until convergence, `max_iter`, or `max_time_s`.
+ *
+ * @param inst               Problem instance to solve.
+ * @param approx_coeff       Relaxation coefficient tau in [0, 1] (used by KC, KCRDK, KCRDKL, KCOG, KCOGL).
+ * @param method             Selected KC_Method extraction heuristic.
+ * @param use_graph_export   If true, exports adversarial subgraphs to JSON.
+ * @param limit_number_paths DFS truncation limit L (used by DFS-based heuristics).
+ * @param nb_path_to_select  Path quota N per iteration (used by quota-bounded heuristics).
+ * @param eps                Numerical tolerance for DP Bellman equality checks.
+ * @param max_iter           Safety upper bound on the number of Benders iterations.
+ * @param max_time_s         Wall-clock timeout in seconds.
+ * @param p_few              Bernoulli probability for SelectFew (1.0 for BAE_All, 1/T for BAE_Few).
+ * @param typed_arcs         Passed to KC_benders_Master & merge_budget_graph (false = Portoleau [1]).
+ * @return                   Benders_Result summarizing iterations, timings, optimal value, and plan X*.
+ */
 Benders_Result KC_benders_Main(Instance inst, double approx_coeff, KC_Method method, bool use_graph_export, int limit_number_paths, int nb_path_to_select, double eps, int max_iter, int max_time_s, double p_few, bool typed_arcs = false){
 	auto start = high_resolution_clock::now();
 	Solution sol;
@@ -1634,6 +2199,29 @@ Benders_Result KC_benders_Main(Instance inst, double approx_coeff, KC_Method met
 // ========================================================================================================================================================================================================
 // ========================================================================================================================================================================================================
 
+/**
+ * @brief Solves the primal epigraph Master MILP P_U for Standard Adversarial Benders (BA / BAO)
+ *        over an explicit finite scenario list U subseteq U_all (see [1], Sec. 5.3.1, Eq. 5.1–5.5).
+ *
+ * Mathematical formulation P_U:
+ *   min   z
+ *   s.t.  sum_{t=1}^T ( cI * I_{t, l} + cB * B_{t, l} + cP * y_t - bP * s_{t, l} ) <= z   [forall l in U]           (Eq. 5.1)
+ *         B_{t, l} - I_{t, l} = D_t^l - X_t                                               [forall t <= T, l in U]    (Eq. 5.2)
+ *         sum_{i=1}^t s_{i, l} = D_t^l - B_{t, l}                                         [forall t <= T, l in U]    (Eq. 5.3)
+ *         X_t - X_{t-1} <= M * y_t  (t >= 2),   X_1 <= M * y_1,   M = D_hat_T + Gamma                                (Eq. 5.4–5.5)
+ *         B_{t, l}, I_{t, l}, s_{t, l} >= 0,   0 <= X_t <= X_bar_t,   X_t >= X_{t-1},   y_t in {0, 1}.
+ *
+ * Model size: O(T * |U|) continuous variables and constraints, O(T) binary variables.
+ * Because each scenario in U adds a dedicated block of O(T) variables and balance constraints,
+ * P_U scales linearly with |U| without sub-path factorization (in contrast to KC_benders_Master).
+ *
+ * @param inst      Problem instance (T, Gamma, costs, nominal demands, capacities).
+ * @param scenarios Explicit list U of cumulative demand scenarios D^l = (D_1^l, ..., D_T^l).
+ * @return          Optimal master Solution (X, x, Y, and lower bound obj_val = z*).
+ *
+ * @note            CPLEX settings match KC_benders_Master identically (default 1e-4 MIP gap)
+ *                  to guarantee an unbiased runtime comparison.
+ */
 Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& scenarios){
 	Solution sol;
 	sol.inst = inst;
@@ -1687,13 +2275,13 @@ Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& 
 
 	for(int t = 0; t < inst.T; t++){
 		for(size_t o = 0; o < scenarios.size(); o++){
-			model.add(B[o][t] - I[o][t] == scenarios[o][t] - X[t]); // Ctr 2
+			model.add(B[o][t] - I[o][t] == scenarios[o][t] - X[t]); // Eq. (5.2) in [1]: inventory/backorder flow balance
 			IloExpr expr(env);
 			for(int i = 0; i <= t; i++){
 				expr += s[o][i];
 			}
 
-			model.add(expr == scenarios[o][t] - B[o][t]);			// Ctr 3
+			model.add(expr == scenarios[o][t] - B[o][t]);			// Eq. (5.3) in [1]: cumulative sales consistency
 			expr.end();
 		}
 	}
@@ -1701,12 +2289,12 @@ Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& 
 	double M = inst.Dt[inst.T-1] + inst.Gamma;
 
 	for(int t = 1; t < inst.T; t++){
-		model.add(X[t] - X[t-1] <= M * Y[t]);						// Ctr 4
+		model.add(X[t] - X[t-1] <= M * Y[t]);						// Eq. (5.4) in [1]: Big-M setup linking (t >= 2)
 	}
 
-	model.add(X[0] <= M * Y[0]);									// Ctr 5
+	model.add(X[0] <= M * Y[0]);									// Eq. (5.5) in [1]: Big-M setup linking (t = 1)
 
-	for(size_t o = 0; o < scenarios.size(); o++){
+	for(size_t o = 0; o < scenarios.size(); o++){					// Eq. (5.1) in [1]: epigraph scenario cost cuts
 		IloExpr expr(env);
 		for(int t = 0; t < inst.T; t++){
 			expr += (inst.cI*I[o][t] + inst.cB*B[o][t] + inst.cP*Y[t] - inst.bP*s[o][t]);
@@ -1747,7 +2335,21 @@ Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& 
 	return sol;
 }
 
-// BAU_late
+/**
+ * @brief Adversarial subproblem for BAU_late (non-factorized counterpart of KCU_late; see [5], Sec. 5.3).
+ *
+ * Runs the forward DP pass and performs greedy late-consumption backtracking (starting from the
+ * lowest optimal terminal budget at t = T, scanning predecessors i = 0 -> current_j) to reconstruct
+ * one explicit worst-case cumulative demand vector D = (D_1, ..., D_T) in U:
+ *   - Type 0 arc: D_t = D_hat_t - (current_j - i)
+ *   - Type 1 arc: D_t = D_hat_t + (current_j - i)
+ *
+ * @param sol Fixed master production plan (X, Y).
+ * @param eps Numerical tolerance for Bellman optimality checks.
+ * @return    Vector containing the single reconstructed worst-case Solution_ADV.
+ *
+ * @complexity O(T * Gamma^2) for forward DP + O(T * Gamma) for backtracking.
+ */
 vector<Solution_ADV> BA_benders_Subproblem_Unique_late(const Solution& sol, double eps){
 	vector<vector<double> > pi_value;
 	vector<vector<vector<vector<double> > > > costs = budget_graph_cost(sol);
@@ -1801,7 +2403,19 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_late(const Solution& sol, doub
 	return adv_scenarios;
 }
 
-// BAU_early
+/**
+ * @brief Adversarial subproblem for BAU_early (non-factorized counterpart of KCU_early; see [5], Sec. 5.3).
+ *
+ * Starts from the highest optimal terminal budget at t = T and scans predecessors downward
+ * (i = current_j -> 0), reconstructing a single explicit worst-case scenario D in U that
+ * concentrates budget expenditure as early as possible.
+ *
+ * @param sol Fixed master production plan (X, Y).
+ * @param eps Numerical tolerance for Bellman optimality checks.
+ * @return    Vector containing the single reconstructed worst-case Solution_ADV.
+ *
+ * @complexity O(T * Gamma^2) for forward DP + O(T * Gamma) for backtracking.
+ */
 vector<Solution_ADV> BA_benders_Subproblem_Unique_early(const Solution& sol, double eps){
 	vector<vector<double> > pi_value;
 	vector<vector<vector<vector<double> > > > costs = budget_graph_cost(sol);
@@ -1855,7 +2469,22 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_early(const Solution& sol, dou
 	return adv_scenarios;
 }
 
-// BAUD
+/**
+ * @brief Adversarial subproblem for BAUD (non-factorized counterpart of KCUD; see [5], Sec. 5.3).
+ *
+ * Extracts the two temporally extreme worst-case scenarios (late-consumption from `start_j_late`
+ * and early-consumption from `start_j_early`) as explicit cumulative demand vectors. If both
+ * extremes degenerate to the same demand vector (within tolerance `eps`), only one is returned.
+ *
+ * Comparing BAUD against KCUD directly isolates the benefit of DAG factorization when
+ * injecting N = 2 scenarios per iteration.
+ *
+ * @param sol Fixed master production plan (X, Y).
+ * @param eps Numerical tolerance for Bellman equality and scenario deduplication checks.
+ * @return    Vector of 1 or 2 distinct explicit worst-case Solution_ADV scenarios.
+ *
+ * @complexity O(T * Gamma^2) for forward DP + O(T * Gamma) for dual backtracking.
+ */
 vector<Solution_ADV> BA_benders_Subproblem_Unique_Dual(const Solution& sol, double eps){
 	vector<vector<double> > pi_value;
 	vector<vector<vector<vector<double> > > > costs = budget_graph_cost(sol);
@@ -1952,7 +2581,22 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_Dual(const Solution& sol, doub
 	return adv_scenarios;
 }
 
-// BAN
+/**
+ * @brief Adversarial subproblem for BAN (non-factorized multi-scenario BA extracting up to N scenarios).
+ *
+ * Uses DFS backtracking (extract_paths_dfs) to collect up to N = nb_path_to_select explicit
+ * scenarios: strictly optimal paths first (guaranteed worst-case cut at index 0), completed if
+ * needed by suboptimal paths with terminal potential >= sub_OPT = ub_cost - (1 - tau) * |ub_cost|.
+ * Each path is converted back into an explicit cumulative demand vector D in U for BA_benders_Master.
+ *
+ * @param sol               Fixed master production plan (X, Y).
+ * @param approx_coeff      Relaxation coefficient tau in [0, 1].
+ * @param nb_path_to_select Maximum number of explicit scenarios N to return per iteration.
+ * @param eps               Numerical tolerance for Bellman equality checks.
+ * @return                  Vector of up to N explicit Solution_ADV scenarios (optimal scenario first).
+ *
+ * @complexity              O(T * Gamma^2 + N * T * Gamma)
+ */
 vector<Solution_ADV> BA_benders_Subproblem_N(const Solution& sol, double approx_coeff, int nb_path_to_select, double eps){
 	vector<vector<double> > pi_value;
 	vector<vector<vector<vector<double> > > > costs = budget_graph_cost(sol);
@@ -2006,7 +2650,23 @@ vector<Solution_ADV> BA_benders_Subproblem_N(const Solution& sol, double approx_
 	return adv_scenarios;
 }
 
-// Benders main for BAN, BAUl, BAUe & BAUD
+/**
+ * @brief Main iterative cutting-set loop for non-factorized Adversarial Benders variants
+ *        (BAN, BAU_late, BAU_early, BAUD; see [4, 5]).
+ *
+ * Mirrors BA_benders_Main while supporting custom single- or multi-scenario extraction strategies
+ * (`BAO_Method`). Deduplicates returned scenarios against the existing list U via scenario_exists()
+ * and terminates when UB <= LB + benders_tol, no new scenario is added, or resource limits trigger.
+ *
+ * @param inst              Problem instance to solve.
+ * @param approx_coeff      Relaxation coefficient tau in [0, 1] (used by BAN).
+ * @param method            Selected BAO_Method strategy.
+ * @param nb_path_to_select Scenario quota N per iteration (used by BAN).
+ * @param eps               Numerical tolerance for DP Bellman checks.
+ * @param max_iter          Maximum allowed Benders iterations.
+ * @param max_time_s        Wall-clock timeout in seconds.
+ * @return                  Benders_Result summarizing iterations, timings, optimal value, and plan X*.
+ */
 Benders_Result BAO_benders_Main(Instance inst, double approx_coeff, BAO_Method method, int nb_path_to_select, double eps, int max_iter, int max_time_s){
 	auto start = chrono::high_resolution_clock::now();
 	Solution sol;
@@ -2102,7 +2762,20 @@ Benders_Result BAO_benders_Main(Instance inst, double approx_coeff, BAO_Method m
 	return {i, proc_time, total_time_master, total_time_subproblem, sol.obj_val, sol};
 }
 
-// BA (reconstructs ONE single valid worst-case path)
+/**
+ * @brief Standard Adversarial Benders subproblem (Adv) via dynamic programming on the
+ *        budget graph G = (V, A) (see [1], Sec. 5.3.2; [3]).
+ *
+ * Computes the exact worst-case cost via compute_forward_dp(), then performs a single consistent
+ * backtracking pass from an optimal terminal node (T, current_j) down to the source v_0 = (0, 0)
+ * to reconstruct one valid worst-case cumulative demand scenario D = (D_1, ..., D_T) in U.
+ *
+ * @param sol Fixed master production plan (X, Y).
+ * @param eps Numerical tolerance for Bellman optimality checks.
+ * @return    Solution_ADV holding the reconstructed worst-case cumulative demand scenario D.
+ *
+ * @complexity O(T * Gamma^2) for forward DP + O(T * Gamma) for backtracking.
+ */
 Solution_ADV BA_benders_Subproblem_DP(const Solution& sol, double eps){
 	Solution_ADV sol_adv;
 	vector<vector<double> > pi_value;
@@ -2153,6 +2826,23 @@ Solution_ADV BA_benders_Subproblem_DP(const Solution& sol, double eps){
 	return sol_adv;
 }
 
+/**
+ * @brief Main iterative loop of the standard Adversarial Benders / cutting-set method (BA)
+ *        (see [1], Sec. 5.3.3, Alg. 9; [2], Alg. 1; [4]).
+ *
+ * Workflow:
+ *   1. Initializes the scenario subset with the nominal scenario U <- {D_hat} and solves P_U.
+ *   2. Calls BA_benders_Subproblem_DP() to identify a worst-case scenario D' in U_all for X.
+ *   3. Evaluates UB = objective_value(X, D') and terminates if UB <= LB + benders_tol
+ *      or if D' is already contained in U (anti-cycling safeguard).
+ *   4. Appends D' to U, re-solves P_U, and repeats until convergence or timeout / max_iter.
+ *
+ * @param inst       Problem instance to solve.
+ * @param eps        Numerical tolerance for DP Bellman checks.
+ * @param max_iter   Maximum allowed Benders iterations.
+ * @param max_time_s Wall-clock timeout in seconds.
+ * @return           Benders_Result summarizing iterations, timings, optimal value, and plan X*.
+ */
 Benders_Result BA_benders_Main(Instance inst, double eps, int max_iter, int max_time_s){
 	auto start = high_resolution_clock::now();
 	Solution sol;
@@ -2226,6 +2916,22 @@ Benders_Result BA_benders_Main(Instance inst, double eps, int max_iter, int max_
 // ========================================================================================================================================================================================================
 // ========================================================================================================================================================================================================
 
+/**
+ * @brief Appends a pairwise comparison block (two rows: Method A and Method B) to a CSV file.
+ *
+ * Columns written:
+ *   Method, Gamma, tau, nb_path_to_select, limit_number_paths, iter, time, time_master, time_subproblem
+ *
+ * @param out                Open output CSV stream.
+ * @param nameA              Label of first method.
+ * @param resA               Benders_Result of first method.
+ * @param nameB              Label of second method.
+ * @param resB               Benders_Result of second method.
+ * @param Gamma              Uncertainty budget Gamma.
+ * @param tau                Relaxation threshold percentage (0 .. 100).
+ * @param nb_path_to_select  Path quota N.
+ * @param limit_number_paths DFS truncation cap L.
+ */
 void write_pair_csv(
 		ofstream& out,
 		const string& nameA, const Benders_Result& resA,
@@ -2238,6 +2944,20 @@ void write_pair_csv(
 		<< resB.iter << "," << resB.time << "," << resB.time_master << "," << resB.time_subproblem << "\n";
 }
 
+/**
+ * @brief Appends a single summary row to the global statistics CSV file (`*_stats.csv`).
+ *
+ * Columns written:
+ *   Method, Gamma, tau, nb_path_to_select, limit_number_paths, time, iter
+ *
+ * @param out                Open output CSV stream.
+ * @param name               Method label.
+ * @param res                Benders_Result of the method.
+ * @param Gamma              Uncertainty budget Gamma.
+ * @param tau                Relaxation threshold percentage (0 .. 100).
+ * @param nb_path_to_select  Path quota N.
+ * @param limit_number_paths DFS truncation cap L.
+ */
 void write_stats_row(
 		ofstream& out,
 		const string& name, const Benders_Result& res,
@@ -2247,6 +2967,14 @@ void write_stats_row(
 		<< res.time << "," << res.iter << "\n";
 }
 
+/**
+ * @brief Runs Monte Carlo empirical validation on a method's final robust plan X* and prints
+ *        a formatted statistical report (EAC_hat, std_dev, 95% CI, WCS vs TWC) to stdout.
+ *
+ * @param name          Method label displayed in the header.
+ * @param res           Benders_Result containing the optimal robust solution X* and TWC.
+ * @param num_scenarios Number of Monte Carlo scenarios N_MC.
+ */
 void print_monte_carlo(const string& name, const Benders_Result& res, int num_scenarios){
 	MonteCarlo_Result mc_robuste = run_monte_carlo(res.final_solution, num_scenarios);
 	cout << "\n--- Monte Carlo evaluation of the " << name << " plan on " << num_scenarios << " demands ---" << endl;
@@ -2263,6 +2991,14 @@ void print_monte_carlo(const string& name, const Benders_Result& res, int num_sc
 // ========================================================================================================================================================================================================
 // ========================================================================================================================================================================================================
 
+/**
+ * @brief Lists and lexicographically sorts all directory entries under `path` (POSIX `dirent`).
+ *
+ * Sorting ensures deterministic instance processing order across runs and filesystems.
+ *
+ * @param path Null-terminated filesystem directory path.
+ * @return     Sorted vector of entry names (including "." and "..", filtered by caller).
+ */
 vector<string> list_dir(const char *path){
 	vector<string> allfile;
 	struct dirent *entry;
@@ -2280,6 +3016,26 @@ vector<string> list_dir(const char *path){
 	return allfile;
 }
 
+/**
+ * @brief Experimental benchmark driver comparing standard Adversarial Benders (BA, BAO)
+ *        and Extended Adversarial Benders / Knowledge Compilation (BAE / KC) heuristics.
+ *
+ * Workflow:
+ *   1. Configures experiment parameters (N = nb_path_to_select, L = limit_number_paths,
+ *      eps, tau, Gamma sweep, typed vs untyped KC ablation flag, and export/Monte Carlo toggles).
+ *   2. Creates a timestamped output directory under `./results/` and opens pairwise CSVs,
+ *      master/subproblem timing breakdown CSV, global stats CSV, and convergence validation log.
+ *   3. Iterates over all instance files in `./toy_instances/` (or `./hand_benders_instances/parsed_instances/`)
+ *      and uncertainty budgets Gamma in {1, 21, 41, 61, 81, 101}.
+ *   4. Executes all 14 methods (plus optional typed KC ablations), cross-validates every
+ *      objective value against the BA reference within tolerance `val_tol`, and writes CSV logs.
+ *   5. Optionally evaluates the final instance's robust production plans via 10,000-scenario
+ *      Monte Carlo simulation to certify empirical stability (WCS <= TWC).
+ *
+ * @param argc Command-line argument count (unused; parameters are configured directly below).
+ * @param argv Command-line argument vector (unused).
+ * @return     0 on normal completion, -1 if no instance file is found.
+ */
 int main(int argc, const char* argv[]){
 	// Monte Carlo parameter
 	bool use_monte_carlo = true;
