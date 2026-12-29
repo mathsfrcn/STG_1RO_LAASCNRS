@@ -1,0 +1,93 @@
+cff-version: 1.2.0
+title: "Robust Capacitated Lot-Sizing via Extended Adversarial Benders and Knowledge Compilation"
+message: "If you use this software in your research, please cite it using the metadata below."
+type: software
+version: "24.5.0"
+date-released: "2026-10-01"
+repository-code: "https://github.com/mathsfrcn/STG_1RO_LAASCNRS"
+license: MIT
+
+authors:
+  - family-names: "Francine-Habas"
+    given-names: "Mathis"
+    email: "mathis.francine-habas@alumni.enac.fr"
+    affiliation: "LAAS-CNRS (ROC) / IRIT-CNRS (ADRIA) / ANITI (HEROIC), University of Toulouse, France"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+  - family-names: "Portoleau"
+    given-names: "Tom"
+    email: "tom.portoleau@laas.fr"
+    affiliation: "LAAS-CNRS (ROC), University of Toulouse, France"
+  - family-names: "Artigues"
+    given-names: "Christian"
+    email: "christian.artigues@laas.fr"
+    affiliation: "LAAS-CNRS (ROC) / ANITI (HEROIC), University of Toulouse, France"
+  - family-names: "Guillaume"
+    given-names: "Romain"
+    email: "romain.guillaume@irit.fr"
+    affiliation: "IRIT-CNRS (ADRIA) / ANITI (HEROIC), University of Toulouse, France"
+
+keywords:
+  - "robust optimization"
+  - "capacitated lot-sizing problem"
+  - "adversarial Benders decomposition"
+  - "knowledge compilation"
+  - "budgeted uncertainty"
+  - "cumulative demand uncertainty"
+  - "MILP"
+  - "CPLEX"
+
+references:
+  - type: thesis
+    title: "Représentations discrètes pour l'ordonnancement et la planification robustes"
+    thesis-type: "PhD thesis"
+    authors:
+      - family-names: "Portoleau"
+        given-names: "Tom"
+    institution:
+      name: "Université Toulouse Jean Jaurès, LAAS-CNRS"
+    year: 2022
+    url: "https://laas.hal.science/tel-04631599"
+
+  - type: conference-paper
+    title: "Une variante de la méthode de Benders adverse pour le problème de lot-sizing robuste avec budget d'incertitude"
+    authors:
+      - family-names: "Portoleau"
+        given-names: "Tom"
+      - family-names: "Guillaume"
+        given-names: "Romain"
+      - family-names: "Artigues"
+        given-names: "Christian"
+    collection-title: "23ème congrès annuel de la Société Française de Recherche Opérationnelle et d'Aide à la Décision (ROADEF 2022)"
+    year: 2022
+    url: "https://hal.science/hal-03595446"
+
+  - type: conference-paper
+    title: "Production planning under demand uncertainty: a budgeted uncertainty approach"
+    authors:
+      - family-names: "Guillaume"
+        given-names: "Romain"
+      - family-names: "Kasperski"
+        given-names: "Adam"
+      - family-names: "Zieliński"
+        given-names: "Paweł"
+    collection-title: "Operations Research Proceedings 2019"
+    publisher:
+      name: "Springer"
+    start: 431
+    end: 437
+    year: 2020
+
+# Uncomment and fill in once the scientific article is published:
+# preferred-citation:
+#   type: article
+#   title: "Your Article Title"
+#   authors:
+#     - family-names: "Francine-Habas"
+#       given-names: "Mathis"
+#     - family-names: "Artigues"
+#       given-names: "Christian"
+#     - family-names: "Guillaume"
+#       given-names: "Romain"
+#   journal: "Journal / Conference Name"
+#   year: 2026
+#   doi: "10.xxxx/xxxxx"
