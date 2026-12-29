@@ -1,0 +1,2275 @@
+\documentclass[12pt, a4paper, twoside]{article}
+
+% ================================================================================
+% ENCODAGE ET LANGUE
+% ================================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[babel=true]{csquotes}
+\frenchsetup{IndentFirst=false}
+\usepackage{eurosym}
+
+% ================================================================================
+% BIBLIOGRAPHIE
+% ================================================================================
+\usepackage[backend=biber, style=numeric]{biblatex}
+\addbibresource{biblio.bib}
+
+% ================================================================================
+% TYPOGRAPHIE ET COULEURS
+% ================================================================================
+\usepackage{mathpazo}
+\usepackage{helvet}
+\usepackage{xcolor}
+
+% Définition de toutes les couleurs du document
+\definecolor{mainblue}{RGB}{0, 68, 124}
+\definecolor{darkgray}{RGB}{80, 80, 80}
+\definecolor{bgcode}{RGB}{248, 248, 248}
+\definecolor{bgmath}{RGB}{246, 249, 252}
+
+% ================================================================================
+% MISE EN PAGE ET STRUCTURE
+% ================================================================================
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{float}
+\usepackage{pdfpages}
+\usepackage{etoc}
+\usepackage[titletoc,title]{appendix}
+\usepackage[printonlyused, withpage]{acronym}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{titlesec}
+\usepackage{verbatim}
+\usepackage{diagbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, decorations.pathreplacing, calc, positioning}
+\definecolor{graphblue}{RGB}{123,125,209}
+\definecolor{earlyred}{RGB}{220,50,50}
+\definecolor{lateblue}{RGB}{0,120,200}
+\usepackage{textcomp}
+\newcommand{\pt}{\textperiodcentered}
+
+% Design des titres de sections
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries\color{mainblue}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries\color{mainblue}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\sffamily\normalsize\bfseries\color{mainblue}}{\thesubsubsection}{1em}{}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+% ================================================================================
+% EN-TÊTES ET PIEDS DE PAGE (FANCYHDR)
+% ================================================================================
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+
+% Récupération propre du nom de la section en cours
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+% En-têtes : Police plus fine (\small et sans \bfseries)
+% LO/RE = Gauche impaire / Droite paire -> Nom de la section
+%\fancyhead[LO, RE]{\textcolor{mainblue}{\sffamily\small \leftmark}}
+% RO/LE = Droite impaire / Gauche paire -> Titre du rapport
+%\fancyhead[RO, LE]{\textcolor{mainblue}{\sffamily\small Rapport de Stage}}
+
+\fancyhead[RE]{\textcolor{mainblue}{\small\itshape \textsc{Mathis Francine-Habas}}}
+\fancyhead[LO]{\textcolor{mainblue}{\small\itshape\textsc{\leftmark}}}
+
+% Pied de page : Numéro au centre
+\fancyfoot[C]{\sffamily \thepage}
+
+% Ligne de séparation de l'en-tête
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{mainblue}\leaders\hrule height \headrulewidth\hfill}}
+
+% ================================================================================
+% MATHÉMATIQUES
+% ================================================================================
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage[most]{tcolorbox}
+\numberwithin{equation}{section}
+
+% Configuration des boîtes mathématiques
+\tcbset{
+	mathstyle/.style={
+		enhanced,
+        breakable,
+		colback=bgmath,
+		colframe=mainblue,
+		boxrule=0.8pt,
+		arc=3pt,
+		left=5pt, right=5pt, top=5pt, bottom=5pt,
+		fonttitle=\sffamily\bfseries,
+		coltitle=white,
+		attach boxed title to top left={yshift=-2mm, xshift=3mm},
+		boxed title style={colback=mainblue, arc=2pt, boxrule=0pt}
+	}
+}
+
+\newtcbtheorem[number within=section]{theoreme}{Théorème}{mathstyle}{thm}
+\newtcbtheorem[number within=section]{definition}{Définition}{mathstyle}{def}
+\newtcbtheorem[number within=section]{propriete}{Propriété}{mathstyle}{prop}
+
+\newtcolorbox{preuve}{
+	empty,
+	borderline west={2pt}{0pt}{mainblue!60},
+	left=10pt,
+	title={\textit{\textbf{Preuve.}}},
+	coltitle=black,
+	detach title,
+	before upper={\tcbtitle\quad}
+}
+
+% Raccourcis Maths
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\U}{\mathbb{U}}
+\newcommand{\K}{\mathbb{K}}
+\newcommand{\M}{\mathcal{M}}
+\newcommand{\B}{\mathcal{B}}
+\renewcommand{\epsilon}{\varepsilon}
+\renewcommand{\phi}{\varphi}
+\renewcommand{\rho}{\varrho}
+
+\newcommand{\mba}{méthode de \textit{BA} }
+\newcommand{\mbae}{méthode de \textit{BAE} }
+\newcommand{\baef}{$BAE_{Few}$ }
+\newcommand{\baea}{$BAE_{All}$ }
+\newcommand{\bae}{$BAE$ }
+\newcommand{\ba}{$BA$ }
+\newcommand{\bau}{$BAU$ }
+\newcommand{\baud}{$BAUD$ }
+\newcommand{\kc}{$KC$ }
+\newcommand{\kcu}{$KCU$ }
+\newcommand{\kcud}{$KCUD$ }
+\newcommand{\hog}{$KCOG$ }
+\newcommand{\hogl}{$KCOGL$ }
+\newcommand{\rdk}{$KCRDK$ }
+\newcommand{\rdkl}{$KCRDKL$ }
+\newcommand{\mmx}{\textbf{MinMax} }
+\newcommand{\adv}{\textbf{Adv} }
+
+% ================================================================================
+% ALGORITHMES ET CODE
+% ================================================================================
+%\usepackage{algorithm}
+%\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{minted}
+
+% --- Pseudo code ---
+\usepackage[ruled, vlined, linesnumbered]{algorithm2e}
+\DontPrintSemicolon % Évite d'afficher des points-virgules à la fin des lignes
+\SetKwInput{Require}{Require} % Permet de garder tes mots-clés Require et Ensure
+\SetKwInput{Ensure}{Ensure}
+\SetKwFor{For}{for}{}{}
+\SetKwIF{If}{ElseIf}{Else}{if}{}{else if}{else}{}
+\SetKwFor{While}{while}{}{}
+\SetKwProg{Fn}{Function}{}{}
+
+
+% --- Style Language Bash ---
+\lstdefinestyle{terminal}{
+	language=bash,
+	basicstyle=\ttfamily\small,
+	keywordstyle=\color{blue},
+	commentstyle=\color{green!50!black},
+	stringstyle=\color{orange},
+	showstringspaces=false,
+	columns=fullflexible,
+	keepspaces=true,
+	frame=tb,
+	rulecolor=\color{black},
+	framerule=0.5pt,
+	xleftmargin=0pt,
+	xrightmargin=0pt,
+	backgroundcolor=\color{white},
+	numbers=none,
+	aboveskip=1em
+}
+
+% --- Style Code Informatique (C++) ---
+\lstset{
+	language=C++,
+	backgroundcolor=\color{bgcode},
+	basicstyle=\ttfamily\footnotesize,
+	keywordstyle=\color{mainblue}\bfseries,
+	stringstyle=\color{darkgray},
+	commentstyle=\color{teal}\itshape,
+	numbers=left,
+	numberstyle=\tiny\color{gray},
+	stepnumber=1,
+	numbersep=8pt,
+	frame=l,
+	framesep=5pt,
+	rulecolor=\color{mainblue},
+	breaklines=true,
+	tabsize=4,
+	showstringspaces=false
+}
+
+% ================================================================================
+% HYPERREF
+% ================================================================================
+\usepackage{hyperref}
+\hypersetup{
+	colorlinks=true,
+	linkcolor=mainblue,
+	citecolor=mainblue,
+	urlcolor=mainblue,
+	pdftitle={Amélioration de Méthodes de Benders pour un problème de Planification Robuste sous Incertitude},
+	pdfauthor={Mathis Francine-Habas}
+}
+
+% --- Paragraphes ---
+%\setlength{\parindent}{1.5em} % Tabulation pour les paragraphes suivants
+%\setlength{\parskip}{0.4em}   % Espace léger entre les paragraphes
+
+\usepackage[most]{tcolorbox} \newtcolorbox{remarque}{ blanker, left=3mm, top=1mm, bottom=1mm, borderline west={1.5pt}{0pt}{gray!60}, before skip=10pt, after skip=10pt, breakable, before upper={\textbf{Remarque. }~} }
+
+% ======================================== DÉBUT DU DOCUMENT ========================================
+\begin{document}
+	
+	\pagenumbering{roman}
+	
+	% ======================================== PAGE DE GARDE ========================================
+	\begin{titlepage}
+		\pagecolor{white}
+		
+		\noindent
+		\begin{minipage}[t]{0.48\textwidth}
+			\centering
+			\includegraphics[width=4cm, height=2cm, keepaspectratio]{images/inst5.png} \\
+			\vspace{0.2cm}
+			\textbf{\small École Nationale de l'Aviation Civile} \\
+			\textit{\footnotesize 7 Av. Édouard Belin \\ 31400 Toulouse Cedex 9}
+		\end{minipage}
+		\hfill
+		\begin{minipage}[t]{0.48\textwidth}
+			\centering
+			\includegraphics[width=4cm, height=2cm, keepaspectratio]{images/inst1_1.png} \\
+			\vspace{0.2cm}
+			\textbf{\small Institut de Recherche en Informatique de Toulouse} \\
+			\textit{\footnotesize Cr Rose Dieng-Kuntz \\ 31400 Toulouse}
+		\end{minipage}
+		
+		\vspace{1cm}
+		
+		\noindent
+		\begin{minipage}[t]{0.48\textwidth}
+			\centering
+			\includegraphics[width=4cm, height=2cm, keepaspectratio]{images/inst3.png} \\
+			\vspace{0.2cm}
+			\textbf{\small Laboratoire d'Analyse et d'Architecture des Systèmes} \\
+			\textit{\footnotesize 7 Avenue du Colonel Roche \\ 31400 Toulouse}
+		\end{minipage}
+		\hfill
+		\begin{minipage}[t]{0.48\textwidth}
+			\centering
+			\includegraphics[width=4cm, height=2cm, keepaspectratio]{images/inst4.png} \\
+			\vspace{0.2cm}
+			\textbf{\small Artificial and Natural Intelligence Toulouse Institute} \\
+			\textit{\footnotesize 3 Rue Tarfaya \\ 31400 Toulouse}
+		\end{minipage}
+		
+		\vspace{2.5cm}
+		
+		\begin{center}
+			{\color{mainblue}\rule{\textwidth}{2pt}} \\[0.6cm]
+			{\sffamily \Huge \bfseries Amélioration des méthodes de Benders pour un problème de planification robuste sous incertitude} \\[0.4cm] 
+			%{\sffamily \Large Rapport de Stage -- Master 1 IMAI / ROO} \\[0.4cm]
+			{\color{mainblue}\rule{\textwidth}{2pt}}
+		\end{center}
+		
+		\vspace{1.5cm}
+		
+		\begin{center}
+			{\Large \textbf{Mathis FRANCINE-HABAS}} \\[1cm]
+			
+			\begin{tabular}{ll}
+				\textbf{Encadrants:} & Christian Artigues \hfill (Directeur de recherche au LAAS-CNRS) \\
+				& Romain Guillaume \hfill (Enseignant-chercheur à l'IRIT-CNRS/ANITI) \\[0.3cm]
+				\textbf{Tuteur :} & Mohammed Sbihi \hfill (Enseignant-chercheur à l’ENAC)
+			\end{tabular}
+		\end{center}
+		
+		\vfill
+		
+		\begin{center}
+			{\large \textbf{Soutenu le :} 28 / 08 / 2026} \\
+			\vspace{0.2cm}
+			{\large 2025-2026}
+		\end{center}
+	\end{titlepage}
+
+    \clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	% ======================================== REMERCIEMENTS ========================================
+	\clearpage
+	\newgeometry{top=4cm, bottom=4cm, left=3.5cm, right=3.5cm} 
+	\thispagestyle{empty}
+	
+	\vspace*{\fill}
+	
+	\begin{center}
+		{\sffamily \Huge \bfseries \textcolor{mainblue}{Remerciements}} \\[1.5cm]
+	\end{center}
+	
+	\begin{spacing}{2}
+		Tout d'abord, je tiens à remercier toutes les personnes qui ont contribué, de près ou de loin, à la réalisation de ce stage et à la relecture de ce rapport.
+		
+		Je remercie tout particulièrement Messieurs Christian Artigues et Romain Guillaume pour la confiance qu'ils m'ont accordée, ainsi que pour leur accompagnement tout au long de ce projet de recherche.
+		
+		Je souhaite également remercier l'ensemble de mes professeurs pour la qualité de leur enseignement, qui m'a permis d'acquérir les connaissances nécessaires à la réussite de ma formation et de ce stage.
+
+        Enfin, ce stage ne se serait pas aussi bien déroulé sans la présence des différent\pt e\pt s chercheur\pt euse\pt s, doctorant\pt e\pt s et stagiaires avec qui j'ai partagé beaucoup de temps. Je remercie chaleureusement toute l'équipe ROC de m'avoir permis de travailler dans un cadre plus que bénéfique.
+	\end{spacing}
+
+	\vspace*{\fill}
+	
+	\clearpage
+	\restoregeometry
+	
+	% ======================================== SOMMAIRES ========================================
+    \clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	\clearpage
+	\tableofcontents
+	\thispagestyle{empty}
+	
+	\clearpage
+	% \begin{figure}...\caption{}...\end{figure})
+	\listoffigures
+	
+	\clearpage
+	%\begin{table}...\caption{}...\end{table})
+	\listoftables
+
+    \clearpage
+    \newpage
+    \listofalgorithms
+	
+	% ======================================== CONTENU DU RAPPORT ========================================
+    \clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	\clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	% ============================== INTRODUCTION ============================== 
+    \clearpage	
+	\pagenumbering{arabic}
+    \section{Introduction}
+	
+	Historiquement dérivée des stratégies militaires de la Seconde Guerre mondiale, la recherche opérationnelle (RO) s'est peu à peu affirmée comme une discipline scientifique essentielle pour l'allocation optimale des ressources et l'amélioration des processus industriels. Son efficacité actuelle repose sur trois axes. Le premier consiste à modéliser mathématiquement ces processus complexes afin de traduire fidèlement les contraintes et les objectifs. Le deuxième se concentre sur le développement de méthodes de résolution capables d'être appliquées à grande échelle. Enfin, le dernier levier de performance, devenu central aujourd'hui, est le traitement intégré et intelligent des données.
+
+    C'est précisément sur ce dernier point que la recherche opérationnelle converge vers l'intelligence artificielle. Cependant, l'exploitation de ces données provenant d'environnements réels confronte systématiquement les modèles à un défi majeur : l'omniprésence de l'incertitude. En effet, l'instabilité de la demande, des prix et du climat complique la planification au quotidien. La production, la logistique et les approvisionnements sont soumis à des risques accrus, amplifiés par l'interdépendance des chaînes mondiales. Les modèles classiques supposent souvent un monde \enquote{parfait}. Optimiser ce scénario crée une stratégie fragile qui ne tiendra pas face au premier aléa. L'enjeu n'est donc plus seulement d'optimiser un plan idéal, mais aussi d’anticiper les écarts malgré ces incertitudes : c'est la naissance de l'optimisation robuste.
+
+    A. L. Soyster a formalisé ce nouveau concept en 1973 dans \cite{soyster1973convex}. Son innovation protège une solution contre le pire des cas. Elle suppose que chaque paramètre peut prendre simultanément sa valeur la plus défavorable. Cette nouvelle approche constitue le début de la prise de décision dans l'incertitude. Aujourd'hui, nous décrivons l'incertitude à l'aide de mesures et de scénarios critiques identifiés. Les applications de l'optimisation robuste englobent notamment la \textit{supply chain}, la maintenance et la production, où les aléas locaux peuvent provoquer des effets systématiques sur les performances globales. Pour résoudre ces problèmes liés à l'optimisation robuste, plusieurs approches existent. L'une d'elles, connue sous le nom de \enquote{plans coupants} (ou \textit{cutting-set}), a été introduite par \cite{Mutapcic01062009}. Elle a ensuite été formalisée sous le nom de méthode de Benders Adverse ($BA$) par \cite{portoleauTHESIS}. C'est cette approche que nous avons utilisée et que nous détaillerons par la suite.
+
+    Comment les méthodes de Benders peuvent-elles optimiser la planification robuste face à l'incertitude ? Nous commencerons par présenter le contexte de notre recherche, ferons un point sur les avancées scientifiques dans ce domaine, avant d'exposer nos objectifs, nos solutions ainsi que les résultats obtenus. Les contributions techniques et professionnelles issues de cette expérience seront abordées dans une dernière partie.
+    
+	% ============================== CONTEXTE DE LA RECHERCHE ==============================
+    \clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	\clearpage
+	\section{Contexte de la recherche}
+	
+	Ce stage s'inscrit au cœur d'un écosystème scientifique toulousain riche, porté par une collaboration entre trois acteurs majeurs de la recherche en intelligence artificielle et en informatique : l'institut ANITI, l'IRIT-CNRS et le LAAS-CNRS.
+	
+	L'impulsion de cette dynamique est notamment portée par la chaire HEROIC\footnote{\textit{Hybridizing Learning, seaRch and combinatorial Optimization for Industrial deCision-making}.} d'ANITI (\textit{Artificial and Natural Intelligence Toulouse Institute}), un cluster labellisé par la communauté d'universités et d'établissements de Toulouse. Son ambition est de concevoir des systèmes d'intelligence artificielle dont les prises de décision sont explicables, équitables, fiables et robustes, une condition indispensable pour permettre leur déploiement dans des secteurs critiques à haut risque.
+	
+	Cette volonté de développer des systèmes décisionnels de confiance s'appuie sur l'expertise de deux laboratoires. D'une part, l'Institut de Recherche en Informatique de Toulouse (IRIT), qui est un laboratoire de recherche publique rattaché au Centre National de la Recherche Scientifique (CNRS). D'autre part, le Laboratoire d'Analyse et d'Architecture des Systèmes (LAAS) est une unité propre du CNRS. Si le LAAS aborde des thématiques très variées, allant de la robotique aux micro-nano-bio-technologies, il se distingue particulièrement par sa recherche théorique et méthodologique sur la conception de lois mathématiques appliquées à la commande et à la décision.
+	
+	C'est à l'intersection de ces institutions, et plus spécifiquement au sein de l'équipe ROC (Recherche sur des problèmes d'Optimisation Combinatoire) du LAAS que s'est déroulé mon stage. Positionnée à la frontière entre la recherche opérationnelle et l'intelligence artificielle, cette équipe offre un cadre scientifique idéal pour aborder les problématiques d'optimisation robuste qui font l'objet de ce rapport.
+
+    Plus précisément, les travaux menés s'inscrivent dans la continuité directe de la thèse de Tom Portoleau (voir \cite{portoleauTHESIS}), soutenue au sein de cette même équipe. L'objectif est d'approfondir et de consolider la méthode de  Benders Adverse Étendue ($BAE$) qu'il a introduite, en surmontant ses limites combinatoires actuelles. À terme, les modèles d'optimisation et les heuristiques développés ont pour ambition d'être transférés vers l'industrie aéronautique, en partenariat avec Airbus. L'exploitation de ces algorithmes sur des données réelles permettra de tester leur robustesse et leur passage à l'échelle face à des problématiques concrètes et critiques de planification.
+	
+	% ============================== LITTERATURE ==============================
+    \clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	\clearpage
+	\section{Littérature}
+	
+	L'optimisation robuste absolue (ou approche \textbf{MinMax}) de problèmes de planification est complexe. Pour contourner cette difficulté, les auteurs de \cite{JFBENDERS} ont mis au point la méthode dite de Benders Adverse, qui s'appuie sur une décomposition itérative : elle isole un problème Maître, qui planifie la production, et un problème Adverse, qui évalue la robustesse de cette planification en cherchant le pire scénario possible.
+	
+	Dans la littérature, \cite{PATZOLD202020} présente une variante de cette méthode où les pires scénarios sont calculés de manière approximative tout en garantissant la convergence de l'algorithme. Plus récemment, les travaux de \cite{portoleauROADEF}, sur lesquels s'appuie l'essentiel de notre étude, proposent la méthode de  Benders Adverse Étendue, que nous noterons $BAE$. Contrairement à l'approche classique, l'adversaire ne renvoie plus un unique pire cas, mais un ensemble de scénarios défavorables afin d'accélérer la convergence globale. 
+
+    Pour justifier l'efficacité de cette approche étendue, il est nécessaire de s'appuyer sur le paradigme de la compilation de connaissances (\textit{Knowledge Compilation} - \textit{KC}). Initialement issue de l'intelligence artificielle et de l'informatique théorique \cite{Darwiche_2002}, la $KC$ consiste à compiler une théorie propositionnelle complexe (ici, l'espace des scénarios incertains) dans un langage cible qui est structuré, typiquement un Graphe Orienté Acyclique (\textit{DAG}). 
+    
+    Comme démontré par Darwiche et Marquis \cite{Darwiche_2002}, l'intérêt majeur des DAGs réside dans leur capacité à trouver un compromis idéal entre la précision et la tractabilité. En imposant des propriétés structurelles telles que la décomposabilité (où les sous-problèmes traitent de variables disjointes), le \textit{DAG} permet de factoriser les redondances présentes dans une formulation de type CNF (\textit{Conjunctive Normal Form}). Cette factorisation rend possible l'utilisation d'algorithmes permettant l'agrégation de scénarios en temps polynomial.
+    
+    Dans le domaine de l'optimisation combinatoire, cette logique a été transposée aux diagrammes de décision \cite{bergman2016decision}. Dans la méthode classique de Benders, l'énumération itérative de scénarios discrets se traduit par l'ajout de contraintes linéaires indépendantes, potentiellement redondantes, qui saturent rapidement le problème Maître. À l'inverse, l'approche \bae proposée par \cite{portoleauTHESIS} exploite la décomposabilité du \textit{DAG} pour agréger ces scénarios défavorables. Au lieu de stocker chaque scénario individuellement, la méthode factorise leurs sous-chemins communs au sein d'une structure unique (que nous définirons par la suite comme le graphe partiel de budget\footnote{Voir Définition~\ref{def:graphe_budget}.}). Cette factorisation réduit le nombre de variables et de contraintes générées à chaque itération. Cela permet ainsi de limiter le phénomène d’explosion combinatoire tout en conservant l'information nécessaire et suffisante.
+    
+    Dans la continuité de cette recherche, nous présenterons cette méthode pour un problème de dimensionnement de lots avec des contraintes de capacité (\textit{Capacitated Lot-Sizing Problem - CLSP}), soumis à un budget d'incertitude portant sur la demande cumulée.
+
+    \begin{remarque}
+        Dans la suite du rapport, les notions de \enquote{pire scénario}, \enquote{pire chemin}, \enquote{chemin critique optimal} et \enquote{scenario/chemin optimal} sont équivalentes. 
+        
+        Dans \cite{portoleauTHESIS}, l'auteur a utilisé la notation $KC$ (\textit{Knowledge Compilation}) pour introduire la méthode $BAE$, mais dans notre étude, \kc signifiera le paradigme de la compilation de connaissances.
+    \end{remarque}
+    
+    \subsection{Définition et modélisation du problème}
+	
+	Afin de modéliser ce problème, nous considérons un horizon de planification divisé en $T$ périodes. À chaque période $t\leq T$, la demande est notée $d_t$ et la quantité produite $x_t$. Un plan de production est constitué par l'ensemble de ces variables décisionnelles sur l'horizon. Soit $c^P$ le coût fixe de lancement de production par période et $c^I$ le coût unitaire de stockage appliqué au surplus de production (noté $I_t$). $c^B$ représente le coût unitaire de pénalité de retard appliqué à la demande insatisfaite (notée $B_t$), tandis que $b^P$ désigne le prix de vente unitaire appliqué à la quantité de demande effectivement satisfaite (notée $s_t$). Contrairement aux approches classiques où l'incertitude porte sur la demande marginale de façon indépendante, notre modèle intègre une incertitude sur la demande cumulée. Soient $X_t = \sum_{i=1}^{t}x_i$ la production cumulée et $D_t = \sum_{i=1}^{t}d_i$ la demande cumulée à l'instant $t$. L'incertitude sur la demande cumulée est modélisée par un intervalle symétrique  $[\hat{\mathcal{D}}_t \pm \Delta_t]$, où $\hat{\mathcal{D}}_t \geq \Delta_t \geq 0$ représente la valeur nominale et $\Delta_t$ la déviation maximale. L'ensemble des variables de production cumulées, noté $X = (X_1, \cdots, X_T)$, prend ses valeurs dans un polytope $\mathcal{X}$ de dimension $T$. Cette formulation sous forme de polytope permet de représenter non seulement des contraintes de capacité maximale, mais également d'autres relations linéaires entre les variables de production des différentes périodes.
+    
+	Nous définissons un scénario comme une réalisation spécifique de ces incertitudes au sein d'un ensemble de scénarios possibles $\mathcal{U}$. En imposant une limite globale sur les déviations via un budget d'incertitude $\Gamma$, l'ensemble continu des scénarios admissibles se définit par l’Équation \eqref{eq:def_scenario}. Notons $\mathcal{D} = (D_t)_{t \le T}$ le vecteur de la demande cumulée incertaine et $\hat{\mathcal{D}} = (\hat{\mathcal{D}}_t)_{t \le T}$ le vecteur de la demande cumulée nominale.
+    
+    \begin{equation}
+        \mathcal{U} = \left\{ \mathcal{D} = (D_t)_{1 \leq t \leq T} \,\middle|\, 
+        \begin{array}{l}
+            D_t \leq D_{t+1}, \quad \forall t \in \{1, \dots, T-1\}, \\
+            D_t \in [\hat{\mathcal{D}}_t - \Delta_t, \hat{\mathcal{D}}_t + \Delta_t], \quad \forall t \in \{1, \dots, T\}, \\
+            \|\mathcal{D} - \hat{\mathcal{D}}\|_1 \leq \Gamma
+        \end{array}
+        \right\} \label{eq:def_scenario}
+    \end{equation}
+
+	Ce problème de \textit{Lot-Sizing} déterministe sous-jacent étant \textit{NP-Difficile} \cite{computational_complexity_gabriel}, sa résolution sous incertitude requiert une approche \textbf{MinMax}.
+	
+	\subsection{Méthode de Benders Adverse ($BA$)}
+	
+	Le principe fondamental de la méthode de Benders Adverse est de résoudre le problème \mmx de façon itérative. Plutôt que de résoudre le problème face à l'infinité de scénarios de $\mathcal{U}$ simultanément, le problème Maître est initialement résolu face à un scénario unique, correspondant à la demande nominale notée $\hat{\mathcal{D}}$.
+	
+	Une fois le plan de production initial $S$ obtenu, une phase adverse (le sous-problème \textbf{Adv}) est exécutée. Son rôle est d'identifier, pour ce plan $S$ figé, le scénario $\mathcal{D}'$ maximisant les coûts. Ce pire scénario est alors ajouté à l'ensemble restreint des scénarios considérés, et le problème Maître est résolu à nouveau. Ce processus itératif, illustré par la Figure \ref{fig:sch_ba}, s'arrête si le critère d'arrêt est atteint, c'est-à-dire lorsque l'adversaire n'est plus en mesure de trouver un scénario dégradant la valeur objective du problème Maître. Le Maître et l'adversaire ont alors convergé vers la même solution robuste.
+	
+	\begin{figure}[htbp]
+		\centering \includegraphics[width=0.8\linewidth]{images/schema_ba.png} 
+		\caption[Schéma de la méthode de Benders Adverse]{Schéma de la méthode de Benders Adverse \cite{portoleauROADEF}}
+		\label{fig:sch_ba}
+	\end{figure}
+	
+	Pour appliquer cette méthode à notre problème, il faut donc être capable de résoudre le problème \mmx pour une liste de scénarios donnée et de résoudre le problème \adv pour une solution du problème donné.
+	
+	\subsubsection{Le problème \mmx}
+	\label{sec:prb_minmax}
+    
+	L'objectif du problème Maître est de trouver le plan de production minimisant les coûts face au pire des scénarios connus. Mathématiquement, il s'agit de résoudre \\ $\min_{X \in \mathcal{X}} \max_{u \in U} \text{Coût}(X, u)$, où $U \subseteq \mathcal{U}$ est la liste finie des scénarios générés par l'adversaire.
+	
+	Afin de le modéliser sous la forme d'un programme linéaire en nombres entiers mixtes (\textit{MILP}), une technique de reformulation en épigraphe est employée. On introduit une variable auxiliaire continue $z$ dont le rôle est de majorer le coût total pour l'ensemble des scénarios $\xi \in \mathcal{U}$. En minimisant ce majorant $z$, on minimise le coût du scénario le plus défavorable. Outre $z$, le modèle utilise une variable binaire $y_t\in \{0, 1\}$ indiquant si une production est lancée à la période $t$, ainsi que la constante $M$ du \textit{Big-M} pour lier les variables continues et binaires.
+
+    \begin{figure}[htbp]
+        %\small
+        \begin{align}
+            \label{Lot-Sizing-prb}
+            \min\quad & z \\
+            \text{s.t.}\quad & \sum_{t=1}^{T}\left(c^I I_{t,\xi} + c^B B_{t,\xi} + c^P y_t - b^P s_{t,\xi}\right) \le z &&  \forall\xi\in U,\label{lt:ct:1}\\
+            & B_{t,\xi}-I_{t,\xi}=D_t^\xi-X_t && \forall t\in[T],\ \forall\xi\in U,\label{lt:ct:2}\\
+            & \sum_{i=1}^{t}s_{i,\xi}=D_t^\xi-B_{t,\xi} && \forall t\in[T],\ \forall\xi\in U,\label{lt:ct:3}\\
+            & X_t-X_{t-1}\le My_t && 2\le t\le T,\label{lt:ct:4}\\
+            & X_1\le My_1,\label{lt:ct:5}\\
+            & B_{t,\xi},\,I_{t,\xi},\,s_{t,\xi}\ge0 && \forall t\in[T],\ \forall\xi\in U,\label{lt:ct:6}\\
+            & y_t\in\{0,1\} && \forall t\in[T],\label{lt:ct:7}\\
+            & X\in\mathcal{X}\subseteq\mathbb{R}_+^T\label{lt:ct:8}
+        \end{align}
+        
+        \caption[Modélisation du problème primal de \textit{Lot-Sizing}]{Modélisation du problème primal de \textit{Lot-Sizing} \cite{portoleauTHESIS}}
+        \label{fig:modelisation_primal_lotsizing}
+    \end{figure}
+	
+	L'Inégalité \eqref{lt:ct:1} impose que la variable continue $z$ soit supérieure ou égale au coût total d'exploitation, et ce, pour l'intégralité des scénarios adverses $\xi \in \mathcal{U}$. En minimisant $z$ dans la fonction objectif, \textit{CPLEX} minimise le coût associé au pire scénario de l'ensemble $\mathcal{U}$. La Contrainte \eqref{lt:ct:2} garantit la cohérence du système. À chaque période $t$ et pour chaque scénario $\xi$, la différence entre les commandes en retard ($B_{t,\xi}$) et le stock physique ($I_{t,\xi}$) doit correspondre à l'écart entre la demande cumulée ($D_t^\xi$) et la production cumulée ($X_t$). Si la demande excède la production, le modèle génère une rupture ; sinon, il génère du stock. La Contrainte \eqref{lt:ct:3} relie les ventes effectives à la demande. La somme des quantités vendues jusqu'à l'instant $t$ doit être exactement égale à la demande cumulée moins les quantités non satisfaites ($B_{t, \xi}$). Les Contraintes \eqref{lt:ct:4} et \eqref{lt:ct:5} assurent la liaison entre la variable de production continue et la variable de décision binaire $y_t$. La production marginale à l'instant $t$ ($X_t - X_{t-1}$) est majorée par $M y_t$. Cela signifie que, si une production est lancée, alors le solveur fixe $y_t=1$ et force le coût de lancement $c^P$ dans la fonction objectif. Enfin, les dernières contraintes donnent les domaines de définition des variables de décision.
+	
+	\subsubsection{Le sous-problème \adv}
+	
+	Une fois le plan de production $X$ fixé, le sous-problème cherche à construire le pire scénario entier. Bien que ce problème de maximisation ait été démontré $NP$-difficile au sens faible par les auteurs de \cite{guillaume2020robustproductionplanningbudgeted}, ceux-ci ont également montré qu'il pouvait être résolu en temps pseudo-polynomial. L'astuce, qu'ils ont introduite dans la Définition~\ref{def:graphe_budget} (située en Annexe \ref{sec:annexe:def:graphe_budget}), consiste à modéliser l'espace des déviations de la demande sous la forme d'un graphe acyclique orienté, au sein duquel la recherche du pire scénario se réduit à celle du plus long chemin.
+	
+	De ce fait, évaluer un scénario revient à sommer les poids des arcs traversés, et identifier le pire scénario revient à extraire le chemin de poids maximal dans $\mathcal{G}$ (schématisé par la Figure \ref{fig:sch_graphe_budget}). Pour la suite du rapport, le terme de \enquote{chemin} signifiera une suite d'arcs dans le graphe entre la source $v_0$ et le puits $v_{T+1}$.
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.6\linewidth]{images/graphe_budget.png} 
+		\caption[Schéma générique du graphe de budget]{Schéma générique du graphe de budget \cite{guillaume2020robustproductionplanningbudgeted}}
+		\label{fig:sch_graphe_budget}
+	\end{figure}
+	
+	\subsubsection{L'algorithme de Benders Adverse}
+	\label{sec:prb_primal_lotsizing}
+    
+	Voici l'algorithme implémenté par \cite{portoleauTHESIS} pour résoudre le problème de Benders Adverse présenté dans la Figure \ref{fig:sch_ba}. Tant que l'adversaire parvient à construire un graphe de budget dont le plus long chemin révèle un coût $v'$ strictement supérieur au coût $v$ anticipé par le Maître, ce nouveau scénario est ajouté à $\mathcal{U}$ et le processus se réitère.
+    
+    \begin{algorithm}[htbp]
+        \caption{Adversarial Benders Method}
+        \label{alg:benders_algo}
+        
+        $\mathcal{U} \gets \{\hat{\mathcal{D}}\}$\;
+        $(X,v) \gets \text{SolveMaster}(\mathcal{U})$\;
+        $(\mathcal{D},v') \gets \text{SolveAdversarial}(X)$\;
+        
+        \While{$v \neq v'$}{
+            %$v \gets v'$\;
+            $\mathcal{U} \gets \mathcal{U} \cup \{\mathcal{D}\}$\;
+            $(X,v) \gets \text{SolveMaster}(\mathcal{U})$\;
+            $(\mathcal{D},v') \gets \text{SolveAdversarial}(X)$\;
+        }
+        
+        \Return $(X,v)$\;
+    \end{algorithm}
+	
+	\subsection{Méthode de  Benders Adverse Étendue ($BAE$)}
+	
+	Cette section détaille la méthode de  Benders Adverse Étendue, formellement introduite par \cite{portoleauTHESIS}. Cette approche constitue le fondement de mes recherches. Il s'agit d'une extension de la méthode classique de Benders Adverse présentée précédemment. Elle a été conçue pour accélérer la convergence de l'algorithme. Plutôt que d'isoler le pire scénario à chaque itération du sous-problème \textbf{Adv}, la $BAE$ génère un ensemble de scénarios défavorables. L'enjeu de cette méthode réside dans la résolution du problème Maître : sa formulation initiale, basée sur une liste explicite de scénarios  $\mathcal{U}$, souffre d'une explosion combinatoire et s'adapte très difficilement à l'échelle lorsque ce nombre augmente. Pour faire face à cette limite, le problème Maître est redéfini en s'appuyant sur une structure plus compacte : le graphe partiel de budget.
+	
+	\subsubsection{Le problème \mmx}
+	\label{sec:prb_dual_lotsizing}
+    
+	Pour ce faire, les auteurs de \cite{portoleauTHESIS} ont précisément défini cette notion (voir la Définition~\ref{def:graphe_partiel_budget} située en Annexe \ref{sec:annexe:def:graphe_partiel_budget}). Lorsque le problème Maître du Benders Adverse classique se basait sur l'approximation de l'ensemble des scénarios $\mathcal{U}$ par une liste de scénarios. Cette fois-ci, il se fait par l'extraction d'un sous-graphe issu du graphe de budget global (voir la Figure \ref{fig:sch_graphe_budget}).
+	
+	Grâce à cette structure, le problème Maître peut être reformulé comme un problème de calcul du plus long chemin dans le graphe partiel $\mathcal{G}'$. Cette formulation s'appuie sur des variables duales, notées $\pi_{t,i}$, qui représentent le coût du plus long chemin depuis le nœud source $v_0$ jusqu'au nœud $v_{t,i}$. Le programme linéaire en variables mixtes modélisant ce nouveau problème Maître s'écrit alors de la manière suivante :
+
+    \begin{figure}[htbp]
+        \small
+        \begin{align}
+    		\min\quad & \pi_{T+1}\\
+    		\text{s.t.}\quad &\pi_{t,j}-\pi_{(t-1),i} \geq c^I\left(X_t-(\hat{\mathcal{D}}_t-(j-i))\right)+c^P y_t, &&t\in[1,T-1],\ a_{t,i,j}\in A',\label{lt:dual:ct:1}\\
+    		&\pi_{t,j}-\pi_{(t-1),i} \ge c^B\left(\hat{\mathcal{D}}_t+(j-i)-X_t\right)+c^P y_t, && t\in[1,T-1],\ a_{t,i,j}\in A',\label{lt:dual:ct:2}\\
+    		&\pi_{t,j}-\pi_{(t-1),i} \ge c^I\left(X_t-(\hat{\mathcal{D}}_t-(j-i))\right) +c^P y_t -b^P(\hat{\mathcal{D}}_t-(j-i)), && t=T,\ a_{t,i,j}\in A',\label{lt:dual:ct:3}\\
+    		&\pi_{t,j}-\pi_{(t-1),i} \geq c^B(\hat{\mathcal{D}}_t + (j-i)-X_t)+c^Py_t-b^PX_t, && t=T,\ a_{t,i,j}\in A',\label{lt:dual:ct:4}\\
+    		& \pi_{T+1}-\pi_{T, i}\geq 0, && 0\leq i\leq \Gamma,\label{lt:dual:ct:5}\\
+    		&\pi_0=0,\, \pi_v\in\mathbb{R}, && v\in V,\label{lt:dual:ct:6}\\
+    		&X_t-X_{t-1}\leq My_t, && 2\leq t \leq T,\label{lt:dual:ct:7}\\
+    		& X_1 \leq My_1\label{lt:dual:ct:8}\\
+    		& y_t \in \{0, 1\}, && 1\leq t\leq T,\label{lt:dual:ct:9}\\
+    		& X\in\mathbb{X}\label{lt:dual:ct:10}
+    	\end{align}
+        
+        \caption[Reformulation \textit{minimax} du problème de \textit{Lot-Sizing}]{Reformulation \textit{minimax}, du problème de \textit{Lot-Sizing}, obtenue par dualisation du sous-problème \textbf{Adv}\cite{portoleauTHESIS}}
+        \label{fig:modelisation_dual_lotsizing}
+    \end{figure}
+    
+    Les Inégalités \eqref{lt:dual:ct:1} à \eqref{lt:dual:ct:4} modélisent le calcul du plus long chemin au sein du graphe partiel $\mathcal{G}'$. Elles imposent que la différence de potentiel $\pi_{t, j} - \pi_{(t-1), i}$ entre deux nœuds successifs connectés par un arc $a_{t, i, j}\in A'$ soit au moins égale au coût de cette transition. Comme détaillé dans la définition du graphe de budget (voir Définition~\ref{def:graphe_budget}, située en Annexe  \ref{sec:annexe:def:graphe_budget}), ce coût correspond à la contribution maximale pour la fonction objectif. Le modèle évalue simultanément la pénalité d'une situation de sur-stockage ($c^I$) et d'une situation de rupture ($c^B$). Ces équations intègrent également le coût fixe de lancement $c^P$ et, pour les arcs arrivant à la période $T$, la déduction des revenus générés par le prix de vente $b^P$. L’Équation \eqref{lt:dual:ct:6} initialise le potentiel du nœud source $\pi_0$ à 0. Le dernier bloc de contraintes reprend celles de la chaîne de production, telles qu'elles ont été introduites dans le modèle de la Figure \ref{fig:modelisation_primal_lotsizing}. Nous y retrouvons les contraintes d'activation de type \textit{Big-M} (\eqref{lt:dual:ct:7} et \eqref{lt:dual:ct:8}). Les Équations \eqref{lt:dual:ct:9} et \eqref{lt:dual:ct:10} garantissent le respect des domaines de définition et des capacités globales de l'usine, définies par le polytope $\mathcal{X}$.
+
+    \subsubsection{Le sous-problème \adv}
+	
+    Une fois le problème Maître résolu pour une itération donnée, il fournit un plan de production $X$. L'objectif du sous-problème adverse est alors d'évaluer la robustesse de cette solution en cherchant non pas un unique pire scénario, mais un ensemble de scénarios défavorables qui viendront accroître les connaissances du problème Maître. Cet ensemble prend la forme d'un nouveau graphe partiel de budget, noté $\mathcal{G}''$.
+    
+    Pour construire ce graphe, la méthode s'appuie sur un algorithme de programmation dynamique (voir l'Algorithme \ref{alg:adv_subgraph}, situé en Annexe \ref{sec:annexe:algo_adv}). La résolution mathématique de l'algorithme repose sur le principe d'optimalité de Bellman \cite{bellman1957dynamic}. Ce principe fondamental énonce qu'une politique optimale possède la propriété suivante : \enquote{quels que soient l'état et la décision initiaux, les décisions ultérieures doivent constituer une politique optimale par rapport à l'état résultant de la première décision}. Dans notre modèle, l'état du système est défini à chaque étape par le couple $(t, j)$, où $t$ représente la période et $j$ le budget d'incertitude cumulé consommé à cet instant. L'équation de Bellman permet de calculer le coût du plus long chemin $\pi_{t, j}$ de manière récursive :
+    
+    \begin{equation}
+        \pi_{t, j} = \max_{\substack{i \le j \\ (i \rightarrow j) \text{ valide}}} \left( \pi_{t-1, i} + c_{t, i, j} \right)
+    \end{equation}
+    
+    Dans cette équation, $i$ représente le budget consommé à la période précédente $t-1$, et $c_{t, i, j}$ désigne le coût local de la transition. Dans un premier temps, un calcul de plus long chemin est réalisé sur le graphe de budget complet $\mathcal{G}$, afin de déterminer le coût maximal pour atteindre chaque nœud depuis l'origine $v_0$. Cette étape s'effectue rapidement du fait que le graphe est orienté et acyclique. Ensuite, une phase de remontée (\textit{backtracking}) est réalisée depuis le nœud final $v_{T+1}$. À chaque étape du \textit{backtracking}, au lieu de ne conserver que l'arc menant au pire chemin absolu, l'algorithme sélectionne un sous-ensemble d'arcs appartenant aux chemins critiques. 
+    
+    C'est cette sélection d'arcs qui définit la structure et la taille du graphe partiel $\mathcal{G}''$. Pour être plus précis, un critère de relaxation ($\tau \in [0, 1]$) a été mis en place sur la définition des pires chemins. Lors de la première phase, le coût du plus long chemin, noté $C$ (ou $ub\_cost$ dans les algorithmes), sert de référence pour définir la notion de chemin critique. Un scénario est donc considéré comme critique si sa longueur est supérieure ou égale à une borne relaxée $C_{relax}$, définie dans l’Équation \eqref{eq:c_relax}.
+
+    \begin{equation}
+        C_{relax} = C - (1-\tau)|C|\label{eq:c_relax}
+    \end{equation}
+    
+    Si $\tau = 1$, alors $C_{relax}=C$ ; seuls les chemins ayant le même coût que celui du pire chemin absolu sont considérés comme critiques et ajoutés au sous-graphe. À l'inverse, si $\tau = 0$, l'ensemble des chemins sous-optimaux est exploré.
+
+	\subsubsection{L'opération de fusion}
+
+	Dans l'approche classique de Benders Adverse, l'ajout d'un nouveau scénario se traduit par une simple concaténation dans une liste. Dans le cadre de la BAE, il est nécessaire de combiner le graphe partiel de l'itération courante ($\mathcal{G}'$) avec celui généré par le sous-problème adverse ($\mathcal{G}''$). Leur fusion a donc été définie par l'Opération \eqref{eq:merge}. 
+    
+    \begin{equation}
+        \text{Merge}(\mathcal{G}', \mathcal{G}'')=(V, A'\cup A'')\label{eq:merge}
+    \end{equation}
+    
+    \noindent où $A'$ et $A''$ sont les ensembles contenant les arcs actifs des graphes des itérations $\mathcal{G}'$ et $\mathcal{G}''$.  
+	
+	Toutefois, cette opération de fusion soulève une limite sur laquelle j'ai travaillé. Elle concerne l'aspect combinatoire de cette méthode \cite{portoleauTHESIS}. En effet, la fusion de deux graphes partiels peut générer de nouveaux chemins qui n'existaient dans aucun des deux graphes initiaux. Ainsi, l'ensemble des scénarios du graphe fusionné est potentiellement plus grand que la somme des scénarios des graphes de départ. Il devient donc nécessaire de travailler sur l'affinage des coupes combinatoires afin de ne pas perdre l'avantage lié à cette extension.
+	
+	\subsubsection{Stratégies de sélection des pires scénarios}
+	
+	Comme évoqué précédemment, la taille et la densité du graphe partiel de budget $\mathcal{G}''$ dépendent entièrement de la politique de sélection des arcs lors de la phase de \textit{backtracking}. Dans la littérature, deux heuristiques principales ont été proposées pour effectuer ce tri parmi les chemins critiques :
+	
+	\begin{itemize}
+		\item $SelectAll$ : Cette approche exhaustive consiste à sélectionner tous les arcs entrants dont les nœuds d'origine appartiennent à l'un des plus longs chemins dans le graphe partiel. Autrement dit, le graphe généré contient l'intégralité des pires scénarios pour la solution courante. Bien qu'elle fournisse une information très complète au problème Maître, cette méthode tend à faire exploser très rapidement le nombre d'arcs après quelques opérations de fusion. Le graphe partiel devient alors trop dense et difficile à exploiter.
+		\item $SelectFew$ : Pour faire face à ce problème, cette méthode propose de restreindre la sélection. Lors du parcours, un premier arc critique est systématiquement choisi, puis un autre arc critique potentiel n'est ajouté qu'avec une certaine probabilité, suivant une loi de Bernoulli de paramètre $p_{Few}$. Cette restriction probabiliste permet de garder un graphe partiel de taille réduite, car il existe un grand nombre de pires scénarios équivalents.
+	\end{itemize}
+	
+	Ces deux méthodes illustrent le compromis soutenu par les auteurs de $BAE$. Il s'agit de fournir suffisamment de scénarios critiques au Maître pour le guider efficacement, tout en contrôlant la taille du graphe afin de garantir des temps de résolution acceptables. Cette nécessité de filtrage met en évidence l'intérêt de développer des heuristiques de sélection plus structurelles. Au lieu de s'en remettre à une sélection probabiliste ou exhaustive, il devient pertinent de chercher à extraire des chemins non seulement critiques, mais aussi les plus diversifiés possibles. Le but est de maximiser la quantité d'information transmise tout en minimisant la redondance des scénarios. C'est ce point que nous aborderons dans la prochaine section.
+	
+	\subsubsection{L’algorithme de  Benders Adverse Étendue}
+	
+	En combinant les éléments précédents, nous avons le schéma itératif de la méthode de  Benders Adverse Étendue. De la même manière que nous initialisons l'algorithme de Benders Adverse (voir l'Algorithme \ref{alg:benders_algo}) par le scénario nominal, ici, nous initialisons BAE par le graphe de budget $\hat{\mathcal{G}}$ ne contenant que le scénario nominal.
+
+    \begin{algorithm}[htbp]
+        \caption{Extended Adversarial Benders Method}
+        \label{alg:benders_algo_etendue}
+
+        $\mathcal{G}' \gets \hat{\mathcal{G}}$\;
+        $(X,v) \gets \text{SolveMaster}(\mathcal{G}')$\;
+        $(\mathcal{G}'',v') \gets \text{SolveAdversarial}(X)$\;
+    
+        \While{$v \neq v'$}{
+            %$v \gets v'$\;
+            $\mathcal{G}' \gets \text{Merge}(\mathcal{G}', \mathcal{G}'')$\;
+            $(X,v) \gets \text{SolveMaster}(\mathcal{G}')$\;
+            $(\mathcal{G}'',v') \gets \text{SolveAdversarial}(X)$\;
+        }
+        
+        \Return $(X,v)$\;
+    \end{algorithm}
+
+    \clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	% ============================== TRAVAIL EFFECTUE ==============================
+	% ============================== OBJECTIFS ==============================
+    \clearpage
+	\section{Objectifs}
+	
+	Cette section détaille les objectifs scientifiques de cette recherche. Pour cela, nous nous appuierons sur une première analyse des performances de référence.
+	
+	\subsection{Manipulation théorique et restructuration du modèle}
+	
+	La première phase du stage a été consacrée à l'assimilation des concepts d'optimisation robuste appliqués à la problématique du \textit{Lot-Sizing} sous incertitude. Afin de conceptualiser le fonctionnement de la méthode de Benders Adverse, l'algorithme a d'abord été déroulé, puis appliqué à des instances de taille réduite (le détail de ces itérations est consultable en Annexe \ref{sec:annexe:hand_instance}).
+	
+	Au-delà de l'appropriation théorique, une partie de ce travail a reposé sur de l'implémentation logicielle. En effet, après avoir récupéré une version du code en \textit{C++} utilisée dans la thèse de \cite{portoleauTHESIS}, il a été nécessaire de le reconstruire de manière stable. Ce travail de refonte a exigé de modéliser et d'implémenter plusieurs contraintes mathématiques manquantes par rapport à la formulation du problème de \textit{Lot-Sizing} susmentionné (voir la modélisation du Problème \ref{Lot-Sizing-prb}). La liaison avec le solveur exact \textit{CPLEX} a également dû être reconstruite pour garantir la viabilité des expérimentations futures.
+
+    Tout d'abord, nous avons dû régler des erreurs de conception lors de l'initialisation des instances. La logique de traitement est détaillée dans l'Algorithme \ref{alg:gamma_proportional}, situé en Annexe \ref{sec:annexe:gamma_proportional}. Il a été nécessaire de repenser la définition des bornes d'incertitude $\Delta_t$. Elles correspondent à l'incertitude que nous pouvons allouer localement à chaque instant $t \leq T$. En effet, une affectation aléatoire de ces bornes peut générer des instances incohérentes (ex. allouer un budget d'incertitude élevé à une période de faible demande). Pour pallier ce problème, le budget d'incertitude global $\Gamma$ est maintenant modulé par une marge de manœuvre adverse. Il est, par ailleurs, distribué au prorata de la demande marginale de chaque période par rapport à la demande totale de l'horizon. La capacité de perturbation de l'adversaire est désormais concentrée sur les périodes à forts enjeux (resp. à forte demande). L'incertitude locale ne peut pas dépasser la demande nominale de la période.
+    
+    Concernant les problèmes d'implémentation logicielle, nous pouvons citer quelques exemples. Tout d'abord, lors de la phase de \textit{backtracking}, pour reconstruire le pire scénario d'attaque, le code utilisait une égalité stricte pour retrouver le chemin optimal. Face à des valeurs fractionnaires calculées par \textit{CPLEX}, l'égalité stricte échouait à cause des limites de précision des flottants. Nous avons donc reformulé les contraintes en introduisant une tolérance $\epsilon$. Il y avait également une erreur d'indexation dans les boucles de génération des contraintes du Maître. Les différents nœuds de la période $T$ n'étaient pas reliés au puits à $T+1$. Cette rupture de chemin faussait le calcul des coûts duaux à la dernière période, bloquant l'objectif à une valeur sous-optimale.
+
+    Les problèmes les plus complexes à résoudre provenaient de l'alignement entre la théorie mathématique du problème et les contraintes physiques. Le \textit{MILP} autorisait des solutions mathématiquement valides, mais physiquement impossibles ou inversement. Une première contrainte, héritée du code initial, forçait la production du Maître à ne jamais dépasser le plan nominal. Cette contrainte détruisait le principe d'optimisation robuste, qui doit permettre de constituer un stock de sécurité. Nous l'avons supprimée et en avons ajouté une, impliquant que la production cumulée ne peut pas décroître ($X_t \geq X_{t-1}$). Un deuxième problème a été soulevé. Il concernait la possibilité d'avoir des ventes négatives. Une attaque de l'adversaire à la baisse pouvait faire chuter la courbe de la demande cumulée. L'équation de flux du Maître, qui égalisait la somme des ventes passées à la demande nette, forçait donc le solveur à annuler des ventes déjà effectuées. Nous avons alors ajouté des contraintes en conséquence (voir les différents algorithmes présentés en Annexe).
+
+    Initialement, les instances utilisées étaient récupérées via la plateforme \href{https://www.csplib.org/}{\textit{CSPLib}}. Pour plus de flexibilité et afin de modéliser les instances en suivant le problème de \textit{Lot-Sizing}, nous avons développé un script en \textit{Python}. Il produit donc des fichiers \textit{txt} contenant l'instance générée. De plus, tous les différents scripts permettant d'étudier les résultats des simulations ont été créés sur mesure en \textit{Python} et \textit{R} (voir l'Annexe \ref{sec:annexe:notice} pour plus d'explications).
+
+    \begin{remarque}
+        Nous ne remettons pas en cause la viabilité des résultats contenus dans \cite{portoleauTHESIS}, car il ne s'agit certainement pas de la dernière version utilisée.
+    \end{remarque}
+    
+	\subsection{Analyse des performances de référence}
+    \label{sec:analyse_performance_reference}
+	
+	Une fois l'environnement de développement opérationnel, l'objectif suivant a été de reproduire les expérimentations de référence afin d'évaluer le comportement des différentes approches existantes. L'idée défendue par la méthode $BAE$ est que l'extraction d'un graphe de pires scénarios permet de réduire le nombre d'itérations afin de gagner du temps de calcul. Pour valider cette première hypothèse, nous avons mené une batterie de tests sur des instances générées aléatoirement. Tous les tests ont été réalisés sous Linux Ubuntu 24.04.4 avec le solveur \textit{CPLEX} (version 22.1) sur un modèle implémenté en \textit{C++}. Un ensemble de 100 instances, indépendantes et identiquement distribuées,  simule une planification sur $T = 52$ périodes (représentant une année de production) pour $30$ références de produits distincts. Une périodicité trimestrielle de $13$ semaines a été mise en place. La probabilité qu'une référence $j$ soit demandée à un instant $t$ suit une loi de Bernoulli de paramètre $p_{demand}=0,7$ lors des périodes denses et $(1-p_{demand})$ lors des périodes creuses. L'étude a été réalisée en faisant varier le budget d'incertitude $\Gamma$ dans son ensemble de définition $\mathcal{D}_{\Gamma}=\{1, 11, \cdots, 91, 101\}$ et en fixant empiriquement $\tau=0,9$. En ce qui concerne l'heuristique de sélection partielle $BAE_{Few}$, la décision de conserver un arc alternatif lors du \textit{backtracking} suit également une loi de Bernoulli de paramètre\footnote{Nous avons repris l'ordre de grandeur en $1/T$ proposé par \cite{portoleauTHESIS}.} $p_{Few}=\frac{1}{T}$. Pour les différents coûts de la fonction objective, nous avons pris comme référence le coût de stockage $c^I$. Les autres coûts ($c^B, c^P, b^P$) ont été tirés aléatoirement en suivant une loi uniforme dans l'intervalle $\left[ \frac{c^I}{2}, \frac{3c^I}{2} \right]$. Le Tableau \ref{tb:res_initiaux} synthétise ces résultats de référence en mesurant le nombre moyen d'itérations et le temps moyen de résolution en secondes pour les couples de la forme $(\Gamma_i, \{BA\})$ et $(\Gamma_i, \tau, \{BAE_{All}, BAE_{Few}\}), \forall\, \Gamma_i\in\mathcal{D}_{\Gamma}$.
+	
+	\begin{table}
+        \centering
+        \begin{tabular}{c|cc|cc|cc}%
+            \toprule
+                \multicolumn{1}{c|}{\multirow{2}{*}{\diagbox{$\Gamma$}{Method}}} & \multicolumn{2}{c}{$BA$} & \multicolumn{2}{c}{$BAE_{All}$} & \multicolumn{2}{c}{$BAE_{Few}$}\\
+                    &  time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.}\\
+            \midrule
+                1   & 0,015 & 2,96 & \textbf{0,004} & \textbf{1,28} & \textbf{0,004} & \textbf{1,28}\\
+                21  & 0,208 & 8,28 & 0,093 & \textbf{1,0}  & \textbf{0,073} & \textbf{1,0 }\\
+                41  & 0,292 & 8,40 & 0,299 & \textbf{1,0}  & \textbf{0,271} & \textbf{1,0} \\
+                61  & \textbf{0,422} & 8,24 & 0,689 & \textbf{1,0}  & 0,507 & \textbf{1,0} \\
+                81  & \textbf{0,610} & 8,28 & 1,390 & \textbf{1,0}  & 1,057 & \textbf{1,0} \\
+                101 & \textbf{0,833} & 8,48 & 1,833 & \textbf{1,0}  & 1,789 & \textbf{1,0} \\
+            \bottomrule
+        \end{tabular}
+        \caption[Extrait du temps moyen et du nombre moyen d'itérations entre $BA$, $BAE_{All}$ \& $BAE_{Few}$]{Extrait du temps moyen et du nombre moyen d'itérations entre $BA$, $BAE_{All}$ \& $BAE_{Few}$ pour $\Gamma\in\{1, 21, 41, 61, 81, 101\}$. \textit{Les valeurs sont arrondies au millième.}}
+        \label{tb:res_initiaux}
+    \end{table}
+
+     L'analyse de ces résultats préliminaires met en évidence les limites des approches actuelles. Tout d'abord, nous pouvons noter que \baea est de loin la moins performante en termes de temps moyen de calcul. Cela met en avant la nécessité d’élaguer plus efficacement l'arbre de décision. Si la méthode de compilation de connaissances \baef domine l'approche classique \ba en termes de temps de calcul et d'itérations pour les instances à faible incertitude, elle n'est pas toujours la plus performante. Par conséquent, le filtrage aléatoire n'est pas une stratégie soutenable à grande échelle.
+     
+	\subsection{Définition de l'objectif principal}
+
+     Les travaux de \cite{portoleauROADEF} sur la compilation de connaissances ont démontré que la factorisation permet d'accélérer la résolution du problème Maître en fusionnant les tronçons communs des scénarios adverses. Cependant, comme nous venons de le voir, une extraction exhaustive sature rapidement le graphe partiel de budget. Cela mène à une explosion combinatoire dès lors que le budget d'incertitude $\Gamma$ augmente. L'enjeu central de cette étude est donc de concevoir des heuristiques d'extraction capables de limiter strictement le nombre de scénarios renvoyés au Maître à un quota $N$, tout en maximisant la qualité de l'information contenue dans ce sous-ensemble.
+     
+	% ============================== PROPOSITIONS ==============================
+    \clearpage
+	\thispagestyle{empty}
+	\null
+	\addtocounter{page}{-1}
+    
+	\clearpage
+    \section{Propositions}
+
+    Cette section détaille l'évolution algorithmique de nos heuristiques. Nous présenterons tout d'abord des méthodes de référence extrayant un ou deux chemins spécifiques ($KCU$, $KCUD$) ainsi qu'une approche stochastique ($KCRDKL$). Celle-ci nous servira de \textit{baseline} pour évaluer nos propositions majeures basées sur l'orthogonalité spatiale ($KCOG$, $KCOGL$). Pour plus de lisibilité, la majorité des algorithmes présentés se situent en annexe.
+
+    Il est important de définir deux ensembles que nous manipulerons tout au long du rapport : l'ensemble optimal $P_{opt}$ qui contient tous les scénarios optimaux ; et l'ensemble relaxé $P_{cand}$ qui contient les scénarios sous-optimaux. L'ensemble relaxé est construit par rapport au coefficient de relaxation $\tau\in[0, 1]$ et au pire coût optimal $C$ (ou $ub\_cost$ dans le code). Formellement, un scénario est considéré comme étant sous-optimal si son coût appartient à l'ensemble $[C_{relax}, C[$, où $C_{relax}$ est défini par l’Équation \eqref{eq:c_relax}. Il est alors évident que si $\tau = 0$, tous les scénarios du graphe sont considérés. À l'inverse, $\tau = 1$ considère uniquement les scénarios optimaux. Nous pouvons conjecturer dès lors que l'évolution de $\tau$ aura un impact important sur les performances. Notons que seules $KCOG$, $KCOGL$, $KCRDK$ et $KCRDKL$ utilisent ce paramètre de relaxation.
+
+    Cette notion d'ensemble relaxé va de pair avec l'Algorithme \ref{alg:dfs_extraction} (voir Section \ref{sec:hog_dfs}) de recherche en profondeur ($DFS$). En effet, il est nécessaire de différencier les deux types d'algorithmes que nous utiliserons. Lors du \textit{backtracking}, les heuristiques $BAE$, $KCU$ et $KCUD$ utilisent une extraction gloutonne. Cette méthode itérative sélectionne le premier arc optimal rencontré à chaque pas de temps et s'y engage définitivement. Elle garantit l'extraction très rapide de scénarios uniques. À l'inverse, le $DFS$, utilisé par $KCOG$, $KCOGL$, $KCRDK$ et $KCRDKL$, explore systématiquement les différentes bifurcations de l'arbre de décisions. Elle est donc plus lourde en temps de calcul.
+
+    Enfin, toutes les heuristiques décrites dans la suite de ce document ($KCU$, $KCUD$, $KCOG$, $KCOGL$, $KCRDK$, $KCRDKL$) utilisent le même problème Maître.
+    
+    \paragraph{Préambule et notations.} Afin d'alléger les descriptions algorithmiques à venir, nous définissons les notations globales suivantes, communes à toutes nos heuristiques :
+    \begin{itemize}
+        \item $\pi_{t,j}$ : Coût maximal cumulé depuis l'origine ($t=0$) jusqu'à la fin de la période $t$, en ayant consommé exactement $j$ unités de budget d'incertitude.
+        \item $c$ : Matrice des coûts de transition d'un état à un autre.
+        \item $\Delta_t$ et $d_t$ : Respectivement, la borne locale d'incertitude et la demande nominale à une période donnée.
+        \item $ub\_cost$ : Le pire coût adverse absolu renvoyé par la programmation dynamique.
+        \item $\tau \in [0,1]$ : Coefficient de relaxation.
+        \item $Calculate\_Bound(\tau, ub\_cost)$ : Fonction qui permet de définir la borne de l'ensemble relaxé via l’Équation \eqref{eq:c_relax}.
+        \item $N$ : Quota strict de scénarios que le sous-problème doit renvoyer au Maître à chaque itération.
+        \item $L$ : Limite de troncature pour l'exploration du graphe lors de la recherche en profondeur ($DFS$).
+        \item $\epsilon$ : Tolérance numérique (fixée à $10^{-4}$) utilisée pour comparer les coûts flottants et valider l'équation de Bellman
+    \end{itemize}
+
+
+    \subsection[L'heuristique \kcu]{L'heuristique \kcu (\kc with a unique optimal path)}
+    \label{sec:kcu}
+    
+    \subsubsection{Introduction}
+    
+    Contrairement à l'approche \bae qui inonde le Maître d'un sous-graphe dense représentant de multiples scénarios, \kcu limite strictement l'extraction à un unique scénario optimal par itération. Nous avons deux déclinaisons concernant la sélection de ce scénario optimal : $KCU_l$ (pour \textit{late}), qui extrait le scénario optimal en consommant son budget d'incertitude le plus tard possible, et $KCU_e$ (pour \textit{early}), qui consomme son budget d'incertitude le plus tôt possible.
+
+    \begin{remarque}
+        Il est important de souligner que cette méthode cible exclusivement les chemins strictement optimaux.
+    \end{remarque}
+    
+    \subsubsection{Extraction et factorisation}
+    
+    Pour l'extraction de ce chemin unique, l'utilisation d'un algorithme de recherche en profondeur ($DFS$) est superflue. Nous implémentons une approche par remontée gloutonne, détaillée dans l'Algorithme \ref{alg:kcu_extraction} (situé en Annexe \ref{sec:annexe:extraction_kcu}). Voici l'idée générale de l'heuristique :
+    
+    \begin{itemize}
+        \item \textbf{Identification de la racine (l. 3 à 8) :} L'algorithme parcourt les nœuds terminaux et sélectionne le premier budget $\gamma$ vérifiant $|\pi_{T,\gamma} - ub\_cost| < \epsilon$. La recherche s'arrête dès ce nœud trouvé.
+        \item \textbf{Remontée gloutonne (l. 11 et suivantes) :} À chaque pas de temps suivant, l'algorithme évalue les antécédents possibles. Dès qu'un arc respectant la condition d'optimalité de Bellman est identifié, il est validé et ajouté au sous-graphe.
+        \item \textbf{Déterminisme :} L'ordre séquentiel d'évaluation (budgets croissants, puis type 0, puis type 1)\footnote{Le problème a été modélisé en séparant les deux types de coût. Nous avons le type 0 qui modélise le choix d'attaquer en surstockage et le type 1 en rupture.} rend cette extraction strictement déterministe. En cas de dégénérescence, c'est-à-dire lorsque plusieurs antécédents $(t-1, i)$ conduisent au même potentiel optimal $\pi_{t,i}$, l'algorithme sélectionne systématiquement le premier rencontré selon cet ordre lexicographique. Ce mécanisme assure la reproductibilité de l'extraction. Cependant, il est important de noter que KCU ne garantit pas l'exhaustivité des chemins optimaux. Elle extrait un unique chemin optimal parmi l'ensemble des solutions de coût maximal. Cette limitation est compensée par sa faible complexité (voir Section \ref{subsec:algo_kcu}).
+    \end{itemize}
+    
+    \subsubsection{Algorithme glouton}
+    \label{subsec:algo_kcu}
+
+    Les heuristiques $KCU_l$ et $KCU_e$ utilisent le même algorithme ; seul le sens d'exploration des nœuds change. L'Algorithme \ref{alg:kcu_extraction} (situé en Annexe \ref{sec:annexe:extraction_kcu}) a une complexité en $\mathcal{O}(T \cdot \Gamma)$. Le \textit{backtracking} s'effectue sur $T$ périodes. À chaque période, nous explorons au pire l'ensemble des budgets antérieurs possibles, limité par $\Gamma$. Le temps de vérification des transitions est en $\mathcal{O}(1)$.
+
+    \subsubsection{Limites de l'approche \kcu}
+
+    Bien que cette méthode allège l'extraction en évitant le parcours en profondeur, elle ne garantit aucune diversité spatiale. Si l'espace d'incertitude contient de multiples chemins optimaux mathématiquement équivalents, mais topologiquement très distants, \kcu n'exploitera toujours que le même profil d'attaque, ce qui peut ralentir la convergence globale du Maître.
+        
+    \subsection[L'heuristique \kcud]{L'heuristique \kcud (\kc with two distant optimal paths)}
+    \label{kcud}
+    
+    \subsubsection{Introduction}
+
+    Cette heuristique s'appuie essentiellement sur $KCU$. Par construction, $KCU$ peut extraire, au choix, deux types de scénarios. Ce choix de programmation nous a conduits à nous interroger sur ce qu'il en serait si nous remontions ces deux types de scénarios à chaque itération. Cela correspondrait à une approche \enquote{d'orthogonalité}, car les deux chemins retournés seraient les scénarios optimaux les plus distants en termes de temporalité d'incertitude. Nous nous attendons à ce que le temps total de \kcud soit inférieur à celui de \kcu et qu'il y ait moins d'itérations. L'algorithme reprend l'architecture de \kcu ; il s'agit d'exploiter la structure de la matrice de programmation dynamique pour extraire non pas un, mais deux chemins distincts. Ce premier chemin est obtenu en privilégiant systématiquement les transitions issues des budgets les plus faibles (consommation tardive), tandis que le second privilégie les transitions issues des budgets élevés (consommation précoce) (voir la Figure \ref{fig:schema_kcud}).
+    
+    Cependant, bien que \kcud soit prometteuse, il faut rappeler un point important : la dégénérescence vers un chemin unique. En effet, il est tout à fait possible que la matrice de programmation dynamique ne contienne qu'un seul scénario optimal. Dans ce cas, les itérations ascendantes et descendantes renverront exactement le même scénario. L'effet d'orthogonalité de \kcud est alors nul ; cette méthode serait équivalente à la méthode $KCU$.
+    
+    \subsubsection{Algorithme glouton}
+    \label{sec:complexite_kcud}
+    
+    L'Algorithme \ref{alg:kcud_extraction} (situé en Annexe \ref{sec:annexe:kcud_extraction}) a une complexité en $\mathcal{O}(T \cdot \Gamma)$. La recherche des extrema initiaux à $t=T$ prend $\mathcal{O}(\Gamma)$. Ensuite, l'algorithme fait appel à deux extractions gloutonnes (voir l'Algorithme \ref{alg:extract_extreme_path} situé en Annexe \ref{sec:annexe:kcud_extraction}), chacune s'exécutant en $\mathcal{O}(T \cdot \Gamma)$.
+
+    \begin{figure}
+            \centering
+            \resizebox{0.7\linewidth}{!}{
+                \begin{tikzpicture}[
+                    >=Stealth,
+                    node distance=2.5cm and 2cm,
+                    state/.style={circle, draw=graphblue, thick, minimum size=1.4cm, inner sep=0pt, font=\large, text=graphblue},
+                    bg_edge/.style={->, graphblue, thick},
+                    bg_dotted/.style={->, graphblue, thick, dotted},
+                    early/.style={->, earlyred, line width=1.8pt},
+                    late/.style={->, lateblue, line width=1.8pt}
+                ]
+                
+                % Noeuds
+                \node[state] (s) at (0, 0) {$\mathfrak{s}$};
+                
+                \node[state] (n10) at (3, 0) {$(1, 0)$};
+                \node[state] (n1g) at (3, 2.5) {$(1, \gamma)$};
+                \node[state] (n1G) at (3, 5) {$(1, \Gamma)$};
+                
+                \node[state] (n20) at (6, 0) {$(2, 0)$};
+                \node[state] (n2g) at (6, 2.5) {$(2, \gamma)$};
+                \node[state] (n2G) at (6, 5) {$(2, \Gamma)$};
+
+                \node[state] (nt0) at (9, 0) {\small $(T$-$1, 0)$};
+                \node[state] (ntg) at (9, 2.5) {\small $(T$-$1, \gamma)$};
+                \node[state] (ntG) at (9, 5) {\small $(T$-$1, \Gamma)$};
+                \node[state] (nT0) at (12, 0) {$(T, 0)$};
+                \node[state] (nTg) at (12, 2.5) {$(T, \gamma)$};
+                \node[state] (nTG) at (12, 5) {$(T, \Gamma)$};
+                
+                \node[state] (t) at (15, 0) {$\mathfrak{t}$};
+                
+                % Arcs de fond
+                \draw[bg_edge] (s) -- (n10);
+                \draw[bg_edge] (s) -- (n1g);
+                \draw[bg_edge] (s) -- (n1G);
+                
+                \draw[bg_edge] (n10) -- (n20);
+                \draw[bg_edge] (n10) -- (n2g);
+                \draw[bg_edge] (n10) -- (n2G);
+                
+                \draw[bg_edge] (n1g) -- (n2g);
+                \draw[bg_edge] (n1g) -- (n2G);
+                
+                \draw[bg_edge] (n1G) -- (n2G);
+
+                \draw[bg_edge] (nt0) -- (nT0);
+                \draw[bg_edge] (nt0) -- (nTg);
+                \draw[bg_edge] (nt0) -- (nTG);
+
+                \draw[bg_edge] (ntg) -- (nTg);
+                \draw[bg_edge] (ntg) -- (nTG);
+
+                \draw[bg_edge] (ntG) -- (nTG);
+                
+                % Arcs pointillés
+                \draw[bg_dotted] (n20) -- (nt0);
+                \draw[bg_dotted] (n20) -- (ntg);
+                \draw[bg_dotted] (n20) -- (ntG);
+
+                \draw[bg_dotted] (nt0) -- (nTG);
+                \draw[bg_dotted] (n2g) -- (ntg);
+                \draw[bg_dotted] (n2g) -- (ntG);
+                
+                %\draw[bg_dotted] (n2G) -- (nTG);
+                
+                % Arcs vers le puits t
+                \draw[bg_edge] (nT0) -- (t);
+                \draw[bg_edge] (nTg) -- (t);
+                \draw[bg_edge] (nTG) -- (t);
+                
+                % SUPERPOSITION : Scénario Précoce (Rouge)
+                \draw[early] (n1G) to[bend left=10] (s);
+                \draw[early] (n2G) -- (n1G);
+                \draw[early, loosely dotted] (ntG) -- (n2G);
+                \draw[early] (nTG) -- (ntG);
+                \draw[early] (t) to[bend left=15] (nTG);
+                
+                % SUPERPOSITION : Scénario Tardif (Bleu)
+                \draw[late] (n10) to[bend right=10] (s);
+                \draw[late] (n20) -- (n10);
+                \draw[late, loosely dotted] (nt0) -- (n20);
+                \draw[late] (nTG) -- (nt0);
+                \draw[late] (t) to[bend right=15] (nTG);
+            \end{tikzpicture}
+            }
+            \caption[Schéma de fonctionnement de l'heuristique $BAUD$]{Sélection des deux scénarios optimaux les plus distants temporellement lors de la phase \textbf{Adv} de \textit{backtracking} ($BAUD$)}
+            \label{fig:schema_kcud}
+        \end{figure}
+        
+    \subsubsection{Limites de l'approche \kcud}
+    
+    Intuitivement, l'heuristique \kcud vise à maximiser l'écart entre les scénarios extraits en forçant la consommation de l'incertitude aux deux extrêmes temporels. Il serait alors tentant de considérer \kcud comme un cas particulier de $KCOGL(N=2)$, où $N$ est le quota de scénarios à remonter (cette heuristique sera définie dans la Section \ref{hog}). Or, d'un point de vue mathématique, ces deux méthodes diffèrent. \kcud garantit l'écartement temporel, mais pas l'orthogonalité.
+    
+    Comme indiqué précédemment, \kcud ne garantit pas le renvoi de deux scénarios optimaux distincts. Au vu des deux limites évoquées, nous pourrions considérer l'approche \hogl (voir Section \ref{sec:ogl}) comme une solution. Par sa construction, elle évite les goulots d'étranglement et permet également d'éviter le retour de deux mêmes scénarios en prenant, si besoin, des scénarios dans l'ensemble relaxé.
+
+    \subsection[L'heuristique \bau \& \baud]{L'heuristique \bau \& \baud (\ba with 1 or 2 distant optimal paths)}
+
+    \subsubsection{Introduction}
+
+    Après avoir analysé les résultats de nos différentes heuristiques (voir Section \ref{sec:resultats}), nous avons pu observer que les heuristiques \kcu et \kcud étaient les plus performantes. Cependant, l'un des objectifs de cette étude est de prouver la supériorité de la compilation de connaissances. Pour ce faire, il est donc nécessaire de comparer les heuristiques sus-mentionnées avec leur heuristique semblable, mais sans factorisation matricielle.  $BAU$\footnote{\bau possède la même déclinaison que $KCU$, que nous noterons respectivement $BAU_l$ et $BAU_e$ (voir Section \ref{sec:kcu}).} et $BAUD$ sont donc construites sur la même logique algorithmique que \kcu (resp. $KCUD$) (voir les Algorithmes \ref{alg:kcu_extraction} \& \ref{alg:kcud_extraction}, situés en Annexe \ref{sec:annexe:extraction_kcu} \& \ref{sec:annexe:kcud_extraction}). Leur complexité algorithmique est similaire à celle de \kcu (resp. $KCUD$) (voir Section \ref{sec:complexite_kcud}). Nous renvoyons donc à chaque itération une liste contenant 1 vecteur (resp. 2 vecteurs) de taille $T+2$. Évidemment, pour $KCUD$, si les deux scénarios sont identiques, nous n'en renvoyons qu'un seul des deux. Nous nous attendons à ce que \bau (resp. $BAUD$) soient nettement moins performantes que leur heuristique factorielle.
+    
+	\subsection[L'heuristique $KCOG$]{L'heuristique \hog (\kc with orthogonality)}
+    \label{hog}
+    
+    \subsubsection{Introduction}
+    
+    L'objectif de \hog est d'extraire un sous-ensemble de scénarios adverses qui soient à la fois très pénalisants et spatialement diversifiés. L'idée sous-jacente est qu'en remontant des scénarios très diversifiés, nous pourrons attaquer le Maître sous des angles différents et ainsi gagner en performance.
+    
+    Cette heuristique s'articule autour de deux composants algorithmiques appelés dans le sous-problème. Une première phase d'extraction (voir Section \ref{sec:hog_dfs}) qui s'appuie sur un algorithme de recherche en profondeur déterministe pour parcourir le graphe des états de la programmation dynamique et remonter les chemins critiques. Ainsi qu'une seconde phase de filtrage et de sélection (voir Sections \ref{algo_bc} et \ref{algo_maxmin}) qui s'appuie sur le calcul de la distance de Manhattan pour identifier un sous-ensemble de chemins maximisant la dispersion spatiale par rapport à l'espace d'incertitude (approche \textbf{MaxMin}).
+    
+    L'architecture de \hog contourne une sélection naïve en structurant l'extraction autour de trois phases majeures :
+
+    \begin{enumerate}
+        \item \textbf{Génération des bassins de candidats :} À l'aide d'une recherche en profondeur, l'algorithme extrait les pires scénarios absolus ($P_{opt}$) ainsi que les scénarios sous-optimaux ($P_{cand}$).
+        \item \textbf{Garantie de convergence :} Le premier chemin critique absolu identifié ($P_{opt}[0]$) est systématiquement sélectionné afin d'assurer l'amélioration stricte de la borne du problème Maître.
+        \item \textbf{Diversification spatiale :} Pour atteindre le quota de $N$ scénarios, l'algorithme filtre l'ensemble relaxé en appliquant le critère \textbf{MaxMin} basé sur la distance de Manhattan. Il sélectionne itérativement les attaques adverses les plus orthogonales à celles déjà retenues.
+    \end{enumerate}
+    
+    \subsubsection{Algorithme de recherche en profondeur ($DFS$)}
+    \label{sec:hog_dfs}
+    
+    Bien que le coût maximal adverse à l'horizon $T$ soit connu, les séquences de décisions qui y mènent doivent être reconstruites. Le $DFS$ procède donc à un \textit{backtracking} déterministe depuis les nœuds terminaux jusqu'à l'origine du graphe. La mécanique de \textit{backtracking} (voir la Figure \ref{fig:dfs} en Annexe \ref{sec:annexe:schema_dfs}) repose sur les principes suivants :
+    
+    \begin{itemize}
+        \item \textbf{Exploration des antécédents (l. 9) :} Depuis un état courant $(t, j)$, l'algorithme évalue tous les budgets $i$ potentiellement consommés à la période précédente $(t-1)$\footnote{La nature cumulative du budget impose que $0 \leq i \leq j$.}.
+        \item \textbf{Faisabilité des transitions (l. 10 \& 11) :} L'algorithme s'assure que la variation de budget $(j-i)$ respecte le budget d'incertitude local $\Delta t_{t-1}$. De plus, dans le cas d'un sur-stockage (arc de type 0), l'attaque de l'adversaire réduisant la demande nominale ne doit pas conduire à une demande effective négative, cela est imposé par $(j-i) \leq dt_{t-1}$.
+        \item \textbf{Troncature (l. 1) :} Le parcours étant réalisé sur un \textit{DAG} combinatoire, le nombre de pires scénarios peut exploser. Une limite $L$ est imposée pour stopper l'extraction. Par conséquent, bien que l'algorithme soit purement déterministe et sans doublon, il ne garantit pas l'exhaustivité de l'extraction si l'espace des chemins optimaux dépasse $L$.
+    \end{itemize}
+
+    \begin{remarque}
+        Un compromis algorithmique a été fait lors de l'évaluation des nœuds à chaque période $t\leq T$. Nous commençons par évaluer le nœud le plus bas dans le graphe de budget.
+    \end{remarque}
+    
+    L'Algorithme \ref{alg:dfs_extraction} (situé en Annexe \ref{sec:annexe:dfs}) a une complexité en $\mathcal{O}(L \cdot T \cdot \Gamma)$. Il s'agit d'un parcours en profondeur sur un \textit{DAG}. La troncature limite le nombre de feuilles explorées à $L$. Chaque chemin ayant une longueur maximale $T$, et l'exploration des budgets $i$ étant bornée par $\Gamma$, la complexité est restreinte par la limite $L$.
+    
+    \subsubsection{Algorithme de calcul de distance}
+    \label{algo_bc}
+
+    Pour quantifier la divergence entre deux scénarios adverses, différentes métriques ont été considérées. La première a été la distance de Jaccard, définie comme le complémentaire de son indice de similarité de la façon suivante.
+
+    \begin{equation}
+		D_J(A, B)
+		= 1 - J(A, B)
+		= \frac{|A \cup B| - |A \cap B|}{|A \cup B|}
+		= \frac{d_H(A, B)}{|A \cup B|}
+	\end{equation}
+
+    \noindent où \(d_H\) est la distance de Hamming.
+
+    \begin{remarque}
+        La distance de Hamming ($L_0$) est définie dans la littérature (voir \cite{hamming1950error}) comme une métrique de type \enquote{arc overlap}, c'est-à-dire que la distance est définie comme étant la différence d'arcs empruntés entre les deux chemins. Formellement, il s'agit d'une distance $L_1$ restreinte aux vecteurs binaires $x\in\{0, 1\}^{|E|}$ :
+		\[
+		      d_H(x_1,x_2)=|x_1\Delta x_2|=|x_1\cup x_2|-|x_1\cap x_2|.
+		\]
+    \end{remarque}
+    
+    Cette notion de distance s'appuie essentiellement sur la différence de chemin emprunté par les deux scénarios. La dimension d'incertitude n'était pas prise en compte ; nous avons finalement opté pour une toute autre mesure, la distance de Manhattan associée à la norme $L_1$. Introduite par Hermann Minkowski \cite{minkowski1896geometrie}, elle s'est depuis imposée comme une distance utilisée naturellement dans plusieurs domaines. Nous pouvons la trouver notamment en optimisation combinatoire, dans des algorithmes comme Dijkstra ou \textit{A*}, grâce à sa propriété d'inégalité triangulaire qui permet de réduire les espaces de recherche.  Outre ses propriétés supplémentaires de non-négativité, d’identité des indiscernables et de symétrie, elle est adaptée car elle permet de pénaliser linéairement les déviations d'incertitude \cite{bertsimas2004price}.  
+    
+    Formellement, pour un espace vectoriel sur $\mathbb{R}^n$, la norme $L_1$ d'un vecteur $\vec{x}$ est définie par $||\vec{x}||_{1} = \sum_{i=1}^{n} |x_i|$.
+
+    Dans notre modèle, l'idée n'est plus d'évaluer par où passe le chemin, mais d'isoler l'énergie dépensée par l'adversaire à chaque pas de temps. Soient $A$ et $B$ deux scénarios de planification sur un horizon $T$. À une période $1 \leq t \leq T$ donnée, la déviation locale d'un scénario correspond à la différence entre le budget cumulé d'arrivée $j$ et le budget cumulé de départ $i$. On note ainsi les déviations marginales respectives : $\delta_t^A = A_{t, j} - A_{t, i}$ et $\delta_t^B = B_{t, j} - B_{t, i}$ avec $\delta_t^A, \delta_t^B \in \mathbb{N}$.
+
+    La divergence locale entre les scénarios $A$ et $B$, à l'instant $t$, est évaluée par la différence absolue $|\delta_t^A - \delta_t^B|$. La distance totale  $d_{L1}(A, B)$ est alors donnée par la Formule \eqref{eq:distance_L1}, telle qu'implémentée dans l'Algorithme \ref{alg:manhattan_distance} (voir la Figure \ref{fig:distance}). 
+
+    \begin{equation}
+        d_{L1}(A, B) = \sum_{t=1}^T |\delta_t^A - \delta_t^B|\label{eq:distance_L1}
+    \end{equation}
+
+    \begin{figure}[h]
+        \centering
+        \begin{tikzpicture}[>=Stealth, width=0.5\linewidth]
+            % Axes
+            \draw[->, thick] (0,0) -- (8,0) node[right, font=\bfseries] {Période $t$};
+            \draw[->, thick] (0,0) -- (0,5) node[above, font=\bfseries] {Budget marginal consommé $\delta_t$};
+            
+            % Lignes de grille légères
+            \foreach \x in {1,...,7} \draw[gray!20, thin] (\x,0) -- (\x,4.5);
+            \foreach \y in {1,...,4} \draw[gray!20, thin] (0,\y) -- (7.5,\y);
+            
+            % Coordonnees Scénario A (Bleu)
+            \coordinate (A1) at (1,1); \coordinate (A2) at (2,3); 
+            \coordinate (A3) at (3,2); \coordinate (A4) at (4,4); 
+            \coordinate (A5) at (5,1); \coordinate (A6) at (6,3); \coordinate (A7) at (7,1);
+            
+            % Coordonnees Scénario B (Rouge)
+            \coordinate (B1) at (1,2); \coordinate (B2) at (2,1); 
+            \coordinate (B3) at (3,1); \coordinate (B4) at (4,1); 
+            \coordinate (B5) at (5,3); \coordinate (B6) at (6,3); \coordinate (B7) at (7,2);
+        
+            % Tracer les courbes
+            \draw[very thick, blue, mark=*, mark size=2.5pt] plot coordinates {(0,0) (A1) (A2) (A3) (A4) (A5) (A6) (A7)} node[right, font=\bfseries] {Scénario A};
+            \draw[very thick, red, mark=*, mark size=2.5pt] plot coordinates {(0,0) (B1) (B2) (B3) (B4) (B5) (B6) (B7)} node[right, font=\bfseries] {Scénario B};
+            
+            % Flèches de distance de Manhattan
+            %\draw[<->, very thick, violet] (1,1.15) -- (1,1.85) node[midway, left, font=\small] {};
+            %\draw[<->, very thick, violet] (2,1) -- (2,3) node[midway, right, font=\small] {};
+            \draw[<->, very thick, violet] (4,1) -- (4,4) node[midway, right, font=\small] {$|\delta_4^A \!-\! \delta_4^B|$};
+            %\draw[<->, very thick, violet] (5,1.65) -- (5,2.85) node[midway, right, font=\small] {};
+        \end{tikzpicture}
+        \caption{Définition de la métrique de distance}
+        \label{fig:distance}
+    \end{figure}
+    
+    La complexité de l'Algorithme \ref{alg:manhattan_distance} est linéaire en $\mathcal{O}(T)$, puisqu'il nécessite un unique parcours des séquences de décisions.
+
+
+    \begin{algorithm}
+        \small
+        \caption{Calculate Manhattan Distance ($KCOG$, $KCOGL$)}
+        \label{alg:manhattan_distance}
+        
+        \Require{Path $A$, Path $B$}
+        \Ensure{Distance $d_{L1} \geq 0$}
+        
+        \If{$|A| \neq |B|$}{
+            \Return $0$\;
+        }
+        
+        $sum\_diff \gets 0$\;
+        
+        \For{$k = 1$ \textbf{to} $|A|$}{
+            $\Delta_A \gets A[k].j - A[k].i$ \tcp*{Marginal budget consumed by A at $k$}
+            $\Delta_B \gets B[k].j - B[k].i$\;
+            
+            $sum\_diff \gets sum\_diff + |\Delta_A - \Delta_B|$\;
+        }
+        
+        \Return $sum\_diff$\;
+    \end{algorithm}
+
+    \subsubsection{Algorithme de sélection \textbf{MaxMin}}
+    \label{algo_maxmin}
+    
+    Une fois la matrice des chemins candidats générée par le $DFS$, nous implémentons un algorithme de dispersion, de type \textbf{MaxMin}, pour sélectionner un sous-ensemble restreint de $N$ scénarios. Contrairement au problème global qui est un \textbf{MinMax} sur les coûts, l'objectif est de maximiser la distance minimale entre les scénarios retenus (voir la Figure \ref{fig:maxmin}). Ce sous-ensemble sera agrégé dans le sous-graphe renvoyé au problème Maître. La procédure est itérative :
+    
+    \begin{itemize}
+        \item \textbf{Évaluation de la distance (Boucle Min, l. 1) :} Pour chaque chemin candidat de l'ensemble relaxé $P_{cand}$, nous calculons sa distance par rapport à l'ensemble des chemins déjà sélectionnés ($P_{sel}$). La plus petite de ces distances ($min\_dist$) définit son degré d'isolement : une valeur faible indique une forte redondance avec un scénario déjà connu du Maître.
+        \item \textbf{Sélection du candidat (Boucle Max, l. 11) :} L'algorithme retient le candidat possédant le degré d'isolement $min\_dist$ le plus élevé. Ce scénario, considéré comme le plus orthogonal à la base de connaissances actuelle, est concaténé dans l'ensemble $P_{sel}$.
+    \end{itemize}
+
+    \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[>=Stealth, scale=0.9, width=0.5\linewidth]
+            % Zone P_cand (Relaxé)
+            \draw[dashed, very thick, draw=blue!80, fill=blue!5] (0,0) ellipse (5cm and 3.5cm);
+            \node[blue!80!black, font=\large\bfseries] at (3.8, 2.8) {$P_{cand}$};
+            
+            % Zone P_opt (Optimal)
+            \draw[thick, draw=red!80, fill=red!10] (-0.5,-0.2) ellipse (2.5cm and 1.8cm);
+            \node[red!80!black, font=\large\bfseries] at (-1.5, -1) {$P_{opt}$};
+            
+            % Points (Scénarios)
+            % Point 1 : Centre (Ancrage)
+            \node[circle, fill=black, inner sep=2.5pt] (p1) at (0.2, 0.3) {};
+            \node[above, font=\bfseries, align=center] at (0.2, 0.4) {$1^{er}$ Choix $P_{opt}[0]$\\ \small};
+            
+            % Point 2 : Extremite de P_opt
+            \node[circle, fill=red, inner sep=2.5pt] (p2) at (-2.3, 0.8) {};
+            \node[left, font=\bfseries, text=red, align=right] at (-2.4, 0.8) {$2^e$ Choix\\ \small (MaxMin sur $P_{opt}$)};
+            
+            % Point 3 : Extremite de P_cand
+            \node[circle, fill=blue, inner sep=2.5pt] (p3) at (3.5, -1.8) {};
+            \node[right, font=\bfseries, text=blue, align=left] at (3.6, -1.8) {$3^e$ Choix\\ \small (MaxMin sur $P_{cand}$)};
+        
+            % Quelques points anonymes pour le decor
+            %\fill[red!50] (0.8, -0.5) circle (1.5pt);
+            %\fill[red!50] (-1.2, 0.2) circle (1.5pt);
+            \fill[blue!50] (2, 2) circle (1.5pt);
+            \fill[blue!50] (-3, -2) circle (1.5pt);
+            \fill[blue!50] (-2, 2.5) circle (1.5pt);
+            
+            % Flèches de distances MaxMin
+            \draw[<->, very thick, red!80!black] (p1) -- (p2) node[midway, above right, sloped, font=\small\bfseries] {};
+            
+            \draw[<->, very thick, blue!80!black, dashed] (p1) -- (p3);
+            \draw[<->, very thick, blue!80!black, dashed] (p2) -- (p3);
+            
+            \node[fill=white, inner sep=1pt, text=blue!80!black, font=\small\bfseries] at (1.5, -0.6) {};
+        \end{tikzpicture}
+        \caption{Schéma de fonctionnement de la discrétisation \textbf{MaxMin}}
+        \label{fig:maxmin}
+    \end{figure}
+
+    La complexité de l'Algorithme \ref{alg:hog_selection} (situé en Annexe \ref{sec:annexe:algo_maxmin_hog}) est en $\mathcal{O}(L \cdot N^2 \cdot T)$\footnote{Il est possible de réduire sa complexité à $\mathcal{O}(L \cdot N \cdot T)$ en mémoïsant les distances.}. La boucle \textit{while} principale tourne $N$ fois. À chaque itération, nous parcourons les $L$ candidats de l'ensemble relaxé. Pour chaque candidat, nous calculons la distance par rapport aux scénarios déjà sélectionnés (au pire $N$), ce qui coûte $\mathcal{O}(T)$. Total : $\sum_{s=1}^{N} (L \times s \times T) = \mathcal{O}(L \cdot N^2 \cdot T)$.
+    
+    \subsubsection{Limites de l'approche \hog}
+
+    Alors que cette méthode garantit l'inclusion d'une attaque optimale, la diversification spatiale s'applique aveuglément sur l'ensemble relaxé. Par conséquent, l'heuristique accepte le compromis de potentiellement écarter un scénario optimal peu distant, au profit d'un scénario sous-optimal très orthogonal. C'est pour pallier ce compromis qu'une évolution lexicographique sera introduite à la Section \ref{sec:ogl}.
+
+    \subsection[L'heuristique \hogl]{L'heuristique \hogl (\hog lexicographical)}
+    \label{sec:ogl}
+    
+    \subsubsection{Introduction}
+    
+    L'heuristique \hogl est une évolution lexicographique de $KCOG$. Elle corrige la limite évoquée précédemment en forçant la sélection \textbf{MaxMin} en priorité sur l'ensemble des scénarios optimaux $P_{opt}$, avant d'exploiter l'ensemble relaxé $P_{cand}$.
+    
+    \subsubsection{Algorithme d'extraction spatial priorisé}
+    
+    L'Algorithme \ref{alg:hogl} (situé en Annexe \ref{sec:annexe:algo_hogl}) a la même complexité que ceux de la Section \ref{hog}. Elle est en $\mathcal{O}(L \cdot T \cdot \Gamma + L \cdot N^2 \cdot T)$ car elle combine la complexité du $DFS$ ainsi que celle de l'Algorithme \ref{alg:hog_selection} pour le filtrage spatial.
+    
+    \subsubsection{Limites de l'approche \hogl}
+
+    L'heuristique \hogl représente l'application finale de notre stratégie de sélection spatiale. Toutefois, l'approche \textbf{MaxMin} impose une limite pratique. Nous anticipons que \hogl surpasse la \textit{baseline} \rdkl (voir Section \ref{sec:kcrdkl}) lorsque $N$ reste limité. À l'inverse, pour des valeurs de $N$ élevées, le surcoût computationnel du calcul des distances risque de s'avérer supérieur au gain d'itérations. Cela rendra l'approche stochastique plus performante. Enfin, nous pouvons noter que, structurellement, l'exécution de $KCOGL(N=1, L=1)$ équivaut à l'approche \kcu détaillée à la Section \ref{sec:kcu}.
+
+    \subsection[L'heuristique \rdkl]{L'heuristique \rdkl (\kc random K lexicographical)}
+    \label{sec:kcrdkl}
+    
+    \subsubsection{Introduction}
+    
+    La structure algorithmique de \rdkl est identique à celle de \hogl (voir la Section \ref{sec:ogl}), mais le critère de sélection spatial est remplacé par un tirage aléatoire uniforme.
+    
+    \subsubsection{Algorithme d'extraction aléatoire priorisée}
+    
+    Pour que la comparaison avec l'approche \hogl soit rigoureuse, \rdkl doit adopter la même structure de priorisation. L'algorithme cherche en priorité à saturer le quota $N$ avec des pires scénarios absolus. Ce n'est que si le nombre de pires scénarios est inférieur à $N$ que l'algorithme vient piocher dans l'ensemble relaxé pour compléter sa sélection.
+
+    \begin{remarque}
+        Initialement, une heuristique nommée \rdk pour \textit{Knowledge Compilation Random $K$} avait été introduite pour servir de \textit{baseline} à $KCOG$. Cependant, ayant amélioré \hog en $KCOGL$, il a été nécessaire de reproduire la transition sur $KCRDK$, mais dans un souci de simplicité, nous n'avons décrit que l'heuristique privilégiée.
+    \end{remarque}
+    
+    L'Algorithme \ref{alg:kcrdk_shuffle} (situé en Annexe \ref{sec:annexe:extraction_rdkl}) a une complexité en $\mathcal{O}(L \cdot T \cdot \Gamma)$, car il est notamment dominé par l'exploration du $DFS$ susmentionné. La fonction stochastique \textit{Shuffle} prend un temps négligeable en $\mathcal{O}(N)$.
+    
+    \subsubsection{Limites de l'approche \rdkl}
+
+    L'implémentation de \rdkl suit une logique lexicographique : \textbf{1.} maximiser le coût des attaques ; \textbf{2.} diversifier l'information de manière stochastique. Cette heuristique constitue notre \textit{baseline} stochastique. En la comparant à $KCOGL$, nous pourrons isoler l'impact de l'orthogonalité. Si \hogl permet au problème Maître de converger plus rapidement que \rdkl pour un même quota $N$, cela prouvera que la topologie spatiale des scénarios porte une information importante pour le problème. Cela justifiera ainsi l'effort computationnel lié au calcul des distances.
+    
+	% ============================== RESULTATS ==============================
+    \newpage
+    \section{Résultats}
+    \label{sec:resultats}
+    
+    \subsection{Protocole expérimental}
+    \label{sec:protocole_exp}
+
+    Cette étude a deux objectifs : démontrer formellement la supériorité de la compilation de connaissances sur l'approche standard de Benders Adverse et identifier la stratégie d'extraction la plus performante selon la configuration du problème. Nous étudierons deux problèmes distincts : le problème de \textit{Lot-Sizing} sous incertitude, décrit dans la Section \ref{sec:prb_minmax}; et un problème d'allocation de ressources stochastique (\textit{Stochastic RAP}). Ce problème est défini dans les Annexes \ref{sec:annexe:def:graphe_budget_RAP}, \ref{sec:annexe:prb_primal_RAP} et \ref{sec:annexe:prb_dual_RAP}. Ce second problème se dispense du coût fixe de lancement de la chaîne de production. Cela permet de fluidifier la production tout en conservant l'enjeu lié à l'incertitude. Nous réaliserons les mêmes expériences sur ces deux types de problèmes. Nous nous attendons à ce que les heuristiques \kcu et \kcud soient les plus performantes. De plus, nous conjecturons que l'heuristique \hogl sera sensiblement meilleure que \rdkl sur le problème de \textit{Lot-Sizing}, notamment grâce à la structure topologique de ce problème.
+
+    Le plan d'expérience s'articule autour de six axes. La première expérience vise à déterminer la temporalité d'attaque optimale (\textit{late} ou \textit{early}) pour maximiser la dégradation du problème Maître via les heuristiques $BAU$ et $KCU$. La deuxième isole le bénéfice de la factorisation matricielle en comparant \bau et $KCU$. La troisième étend cette démonstration à $N=2$ scénarios, en opposant \baud à $KCUD$. Elle nous permettra de prouver que la simple remontée de multiples scénarios est insuffisante sans une structure matricielle adaptée. Ensuite, le quatrième axe évalue la pertinence du critère de diversité en opposant l'extremum temporel ($KCUD$) à l'extremum spatial ($KCOGL$). Le cinquième axe mesure le compromis entre le coût du calcul de distance spatiale ($KCOGL$) et l'efficacité d'une approche stochastique ($KCRDKL$) pour $N\geq 2$. Enfin, la dernière expérience analyse les limites de l'approche stochastique $BAE_{Few}$ et l'impact de la périodicité de la demande. Enfin, au-delà de la convergence théorique des heuristiques, une analyse stochastique par méthode de Monte Carlo permettra de certifier la robustesse de nos plans de production.
+    
+   Tous les tests ont été réalisés sous Linux Ubuntu 24.04.4 avec le solveur \textit{CPLEX} (version 22.1) sur un modèle implémenté en \textit{C++}. Le jeu de données est constitué de 100 instances simulant une année de production ($T=52$ périodes) pour 30 références distinctes. Une périodicité trimestrielle (13 semaines) régit la demande : la probabilité qu'une référence soit requise suit une loi de Bernoulli de paramètre $p_{demand}=0,7$ en période dense et $(1-p_{demand})$ en période creuse. Le budget d'incertitude $\Gamma$ varie dans l'ensemble $\mathcal{D}_\Gamma=\{1, 11, \dots, 91, 101\}$. Le paramètre de relaxation $\tau$, utilisé par les heuristiques \baea, \baef, \rdkl et \hogl, a été fixé empiriquement à $\tau=0,9$\footnote{Cela signifie qu'en l’absence du bon nombre de scénarios optimaux, l'algorithme pourra utiliser des scénarios sous-optimaux de coût supérieur à $90\,\%$ du coût optimal.}. L'espace d'exploration du $DFS$ (pour \hogl et $KCRDKL$) a été fixé à $L=500$ (voir la remarque suivante). Pour la méthode probabiliste ($SelectFew$), le paramètre empirique d'acceptation d'un arc est fixé à $p_{Few}=\frac{1}{T}$. Les instances simulent un problème de \textit{Lot-Sizing} multi-produits. Pour les différents coûts de la fonction objectif, nous avons pris comme référence le coût de stockage $c^I$. Les autres coûts ($c^B$, $c^P$ et $b^P$)\footnote{Pour le problème d'allocation de ressources stochastique (voir Section \ref{sec:prb_2}), $c^P$ n'intervient pas.} ont été tirés aléatoirement en suivant une loi uniforme dans l'intervalle $\left[ \frac{c^I}{2}, \frac{3c^I}{2} \right]$.
+
+    \begin{remarque}
+        Concernant la limite d'exploration $L$ du $DFS$, nous avons fixé ce paramètre à l'aide de l'expérience suivante. Sous l'hypothèse que ce paramètre reste invariante, cette valeur a été appliquée à l'ensemble de nos tests. En reprenant le protocole expérimental décrit ci-dessus, nous avons fixé $N=5$ et fait varier $L$ dans $\mathcal{D}_L=\{200, \cdots, 900\}$. Au vu de la Figure \ref{fig:exp_limitdfs} (située en Annexe \ref{sec:annexe:exp_limitdfs}), nous avons choisi $L=500$. 
+    \end{remarque}
+    
+    Concernant l'espace des solutions admissibles, le polytope de production $\mathcal{X}$ est défini par deux contraintes liant les variables de production cumulée $X_t$. D'une part, la condition de non-décroissance ($X_t \geq X_{t-1}$). D'autre part, la contrainte de capacité maximale cumulée ($X_t \leq \mathbb{X}_t$). Pour l'ensemble de nos instances de test, la borne de capacité $\mathbb{X}_t$ a été générée aléatoirement de sorte qu'elle représente entre $80\,\%$ et $120\,\%$ de la demande cumulée nominale à la période $t$.  Concrètement, pour chaque période, cette limite est issue d'un tirage aléatoire uniforme dans l'intervalle $[0,8 \hat{D}_t, 1,2\hat{D}_t]$. Les performances sont évaluées selon deux métriques : le temps moyen de calcul et le nombre moyen d'itérations.
+
+    \subsection{Problème de \textit{Lot-Sizing} robuste}
+    \label{sec:prb_1}
+
+    \begin{remarque}
+        Sur un sous-ensemble d'instances, un écart marginal maximal de $0,0045\,\%$ a été observé entre les valeurs objectives des deux approches. Cet écart étant strictement inférieur à la tolérance d'optimalité relative par défaut du solveur, les solutions sont considérées comme numériquement équivalentes.
+    \end{remarque}
+
+    \subsubsection[Expérience 1 : Choix du scénario optimal]{Expérience 1 : Choix du scénario optimal (\textit{late} vs. \textit{early})}
+    \label{sec:exp_1}
+
+    Comme défini dans la Section \ref{sec:kcu}, le pire scénario peut être extrait selon deux stratégies opposées : forcer l'adversaire à consommer son budget d'incertitude le plus tard possible (\textit{late}) ou le plus tôt possible (\textit{early}). Nous allons donc comparer $BAU_l$ contre $BAU_e$, ainsi que $KCU_l$ contre $KCU_e$. Toutes ces heuristiques ne renvoient qu'un scénario par itération.
+
+    \begin{figure}[htbp]
+        \centering
+            \includegraphics[width=\linewidth]{STG_report/images/exp1_time_m_s.png}
+            \caption{Comparaison des temps de résolution du sous-problème et du problème maître pour $BAU_{\{l,\, e\}}$ \& $KCU_{\{l,\, e\}}$}
+            \label{fig:exp1_time_m_s}
+    \end{figure}
+
+    L'analyse de la Figure \ref{fig:exp1_time_m_s} démontre que concentrer l'attaque en fin d'horizon s'avère plus pénalisant pour le problème Maître. En effet, dans le contexte du \textit{Lot-Sizing}, une attaque tardive force le système à constituer des stocks de sécurité sur une plus longue période ou provoque des ruptures qu'il ne peut pas anticiper sans surproduire au préalable. Par conséquent, les déclinaisons $BAU_l$ et $KCU_l$ convergent plus rapidement. Nous les conserverons pour la suite de l'analyse et les noterons simplement $BAU$ et $KCU$.
+    
+    \subsubsection{Expérience 2 : Apports de la compilation de connaissances ($N=1$)}
+    \label{sec:exp_2}
+    
+    L'objectif de cette expérience est d'isoler l'apport structurel de la factorisation matricielle. Pour ce faire, nous comparons \bau et $KCU$. Nous évaluons si l'encodage d'un chemin dans un graphe orienté acyclique offre une relaxation plus forte qu'une coupe de Benders constituée de contraintes linéaires indépendantes.
+
+    \begin{table}[htbp]
+        \centering
+        \begin{tabular}{c|cc|cc|cc}%\diagbox{$\Gamma$}{Method}
+            \toprule
+            \multicolumn{1}{c|}{\multirow{2}{*}{$\Gamma$}} & \multicolumn{2}{c}{$BA$} & \multicolumn{2}{c}{$BAU$} & \multicolumn{2}{c}{$KCU$} \\
+                    & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} \\
+            \midrule
+                1   & 0,076 & 3,01 & 0,073 & 3,01 & \textbf{0,042} & \textbf{1,77} \\
+                21  & 1,081 & 7,80 & 1,079 & 7,80 & \textbf{0,057} & \textbf{1,23} \\
+                41  & 1,363 & 7,99 & 1,282 & 7,99 & \textbf{0,108} & \textbf{1,26} \\
+                61  & 1,534 & 7,99 & 1,401 & 7,99 & \textbf{0,189} & \textbf{1,25} \\
+                81  & 1,759 & 8,10 & 1,542 & 8,10 & \textbf{0,313} & \textbf{1,32} \\
+                101 & 1,853 & 8,02 & 1,549 & 8,02 & \textbf{0,452} & \textbf{1,31} \\
+            \bottomrule
+        \end{tabular}
+        \caption[Extrait du temps moyen et du nombre moyen d'itérations de $BA$, $BAU$ \& $KCU$]{Extrait du temps moyen et du nombre moyen d'itérations de $BA$, $BAU$ \& $KCU$ pour $\Gamma\in\{1, 21, 41, 61, 81, 101\}$. \textit{Les valeurs sont arrondies au millième.}}
+        \label{tb:exp2_recap_iterations}
+    \end{table}
+    
+    L'analyse des performances, illustrée par la Figure \ref{fig:exp1_time_m_s} et le Tableau \ref{tb:exp2_recap_iterations}, met en évidence la supériorité de l'approche $KCU$. Concernant le nombre d'itérations, \bau croît rapidement pour plafonner autour de 7,9 itérations moyennes dès que $\Gamma\geq 20$. À l'inverse, \kcu converge de manière presque instantanée en environ 1,36 itération, indépendamment de $\Gamma$.
+    
+    La Figure \ref{fig:exp1_time_m_s} confirme la pertinence de la formulation du problème Maître de \kcu. Pour la méthode $BAU$, le temps cumulé alloué au Maître augmente avec la croissance de $\Gamma$. Cette difficulté vient du fait que le solveur doit gérer l'accumulation de contraintes linéaires au fil des itérations. La factorisation par \kc maintient un temps de résolution marginal pour le Maître. Cette expérience valide notre conjecture : à un volume d'information extrait équivalent, l'encodage topologique de la connaissance incertaine surpasse l'approche classique.
+
+    \subsubsection{Expérience 3 : Supériorité de la factorisation sur la multiplicité ($N=2$)}
+    \label{sec:exp_3}
+
+    Une hypothèse courante voudrait que la simple augmentation du nombre de scénarios remontés par itération suffise à accélérer la convergence globale. Pour tester cela, nous comparons $BAUD$ et $KCUD$. Ces deux heuristiques renvoient 2 scénarios par itération.
+
+    \begin{figure}[htbp]
+        \centering
+            \includegraphics[width=\linewidth]{STG_report/images/exp_3_time_m_s.png}
+            \caption{Comparaison des temps de résolution du sous-problème et du problème Maître pour $BAUD$ \& $KCUD$}
+            \label{fig:exp3_time_m_s}
+    \end{figure}
+    
+    La Figure \ref{fig:exp3_time_m_s} affirme notre conjecture selon laquelle la simple remontée de scénarios multiples détériore les performances si l'information n'est pas structurée. $BAUD$ sature le problème Maître de contraintes encore plus rapidement que $BAU$. À l'inverse, en factorisant les tronçons communs des deux scénarios, $KCUD$ limite l'ajout de nouvelles variables, ce qui réduit le temps de calcul. La factorisation matricielle est donc une condition nécessaire pour accroître les performances.
+
+    \subsubsection{Expérience 4 : Extremum temporel vs. extremum spatial ($N=2$)}
+    \label{sec:exp_4}
+    
+    En fixant le quota d'extraction à $N=2$, cette expérience évalue quelle définition de la diversité engendre les coupes les plus efficaces. Nous opposons l'approche \hogl à l'heuristique $KCUD$. La méthode aléatoire $KCRDKL(N=2)$ sert de \textit{baseline} stochastique.
+    
+    \begin{figure}[htbp]
+        \centering
+            \includegraphics[width=\linewidth]{STG_report/images/exp_4_time_m_s.png}
+            \caption{Comparaison des temps de résolution du sous-problème et du problème Maître pour $KCOGL$, $KCRDKL$ \& $KCUD$}
+            \label{fig:exp4_time_m_s}
+    \end{figure}
+    
+    \begin{table}[htbp]
+        \centering
+        \begin{tabular}{c|cc|cc|cc}%\diagbox{$\Gamma$}{Method}
+            \toprule
+            \multicolumn{1}{c|}{\multirow{2}{*}{$\Gamma$}} & \multicolumn{2}{c}{$KCOGL$} & \multicolumn{2}{c}{$KCRDKL$} & \multicolumn{2}{c}{$KCUD$} \\
+                    & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} \\
+            \midrule
+                1   & 0,042 & 1,55 & 0,041 & 1,56 & \textbf{0,040} & \textbf{1,46} \\
+                21  & 0,075 & \textbf{1,22} & 0,078 & \textbf{1,22} & \textbf{0,066} & \textbf{1,22} \\
+                41  & 0,155 & 1,25 & 0,158 & 1,25 & \textbf{0,115} & \textbf{1,22} \\
+                61  & 0,275 & 1,24 & 0,274 & 1,23 & \textbf{0,194} & \textbf{1,22} \\
+                81  & 0,434 & \textbf{1,25} & 0,446 & 1,28 & \textbf{0,309} & 1,26 \\
+                101 & 0,631 & \textbf{1,26} & 0,644 & 1,29 & \textbf{0,448} & \textbf{1,26} \\
+            \bottomrule
+        \end{tabular}
+        \caption[Extrait du temps moyen et du nombre moyen d'itérations de $KCOGL$, $KCRDKL$ \& $KCUD$]{Extrait du temps moyen et du nombre moyen d'itérations de $KCOGL$, $KCRDKL$ \& $KCUD$ pour $\Gamma\in\{1, 21, 41, 61, 81, 101\}$. \textit{Les valeurs sont arrondies au millième.}}
+        \label{tb:exp4_recap_iterations}
+    \end{table}
+
+    Les résultats confirment la supériorité de l'heuristique $KCUD$ pour $N=2$. L'analyse des temps cumulatifs moyens (Figure \ref{fig:exp4_time_m_s}) établit le classement suivant : \kcud ($\approx 13,386$ s) domine \hogl ($\approx 20,711$ s) et \rdkl ($\approx 21,073$ s). Au-delà de son algorithme d'extraction glouton, intrinsèquement plus léger qu'un $DFS$, \kcud réduit également le temps de résolution et le nombre d'itérations du problème Maître (voir le Tableau \ref{tb:exp4_recap_iterations}).
+
+    Cette performance s'explique par la structure même du problème de \textit{Lot-Sizing}. Contrairement à une dispersion spatiale, \kcud force l'adversaire à évaluer les extrêmes temporels de la consommation du budget d'incertitude. En planification de production, ces périodes sont critiques pour la gestion des stocks et les coûts de lancement. La diversité temporelle génère ainsi des coupes plus discriminantes en ciblant directement les goulots d'étranglement. Cela rend l'approche \kcud optimale pour $N=2$. De plus, nous pouvons noter que la topologie du problème a un impact sur les performances de $KCOGL$. Nous verrons qu'elles sont inférieures lorsque le problème n'est pas segmenté en lot (voir la Section \ref{sec:prb_2}). Il existe une corrélation non négligeable entre la topologie du problème et l'utilisation d'une métrique de distance spatiale.
+    
+    \subsubsection{Expérience 5 : Apports de la distance ($N>2$)}
+    \label{sec:exp_5}
+    
+    L'heuristique d'orthogonalité repose sur un compromis théorique : le surcoût computationnel lié au calcul des distances dans le sous-problème doit être compensé par une convergence plus rapide du Maître. À l'inverse, l'approche stochastique ne perd pas de temps avec cela, garantissant un temps de sous-problème stable, au risque d'augmenter le nombre d'itérations globales. Dans cette expérience, le nombre de chemins extraits varie dans $\mathcal{D}_N = \{3, 5, 7, 9\}$. 
+
+    L'analyse de l'évolution du temps alloué au Maître et au sous-problème (voir la Figure \ref{fig:exp5_l_n_performance}) en fonction de la limite du $DFS$ nous permet d'infirmer notre conjecture. En effet, bien que le temps du Maître soit légèrement diminué par la remontée de meilleurs scénarios, cela ne suffit pas à compenser l'augmentation significative du temps du sous-problème. Indépendamment, nous pouvons remarquer que $KCOGL$ nécessite un certain nombre de scénarios ($\approx \{6, 7\}$) pour être le plus performant.
+    
+    \begin{figure}[htbp]
+        \centering
+            \includegraphics[width=\linewidth]{STG_report/images/exp5_l_n_performance.png}
+            \caption{Impact de $L$ sur les performances de $KCOGL$ \& $KCRDKL$}
+            \label{fig:exp5_l_n_performance}
+    \end{figure}
+    
+    En conclusion, pour $N > 2$, le tirage aléatoire priorisé constitue le meilleur compromis de résolution ; la topologie du problème de \textit{Lot-Sizing} ne justifie pas la complexité d'un calcul exhaustif des distances de Manhattan.
+    
+    \subsubsection{Expériences 6 et 7 : Limites de \bae et impact de la périodicité}
+    \label{sb:exp6}
+
+     L'expérience 6 évalue l'heuristique probabiliste \baef (notée $BAEF$), proposée par \cite{portoleauTHESIS}. Si cette méthode surpasse l'approche standard \ba sur de petits budgets, elle devient moins performante face à des incertitudes importantes (Figure \ref{fig:exp5_time_evolve}). Son sous-problème est très rapide, mais l'absence de limite sur le nombre de scénarios extraits sature le Maître. Les approches que nous avons développées ($KCU$, $KCUD$, $KCOGL$, $KCRDKL$) corrigent ce défaut en imposant un quota $N$. Cela offre des performances supérieures. \kcu et \kcud restent les heuristiques à privilégier.
+    
+    \begin{figure}[htbp]
+        \centering
+            \includegraphics[width=\linewidth]{STG_construction_heuristics/images/exp4_time_evolve.png}
+            \caption{Comparaison des temps de résolution du sous-problème et du problème maître avec périodicité}
+            \label{fig:exp5_time_evolve}
+    \end{figure}
+
+
+    L'expérience 7 mesure l'impact de la périodicité de la demande. Les résultats (Figure \ref{fig:exp6_time_evolve}) montrent que la suppression de la saisonnalité simplifie la résolution globale. Les performances des heuristiques \ba et \baef sont augmentées. Néanmoins, le classement des performances reste inchangé, prouvant la robustesse de nos algorithmes factorisés face aux variations de la structure de la demande.
+    
+    \begin{table}[htbp]
+        \centering
+        \begin{tabular}{c|cc|cc|cc|cc|cc|cc}%\diagbox{$\Gamma$}{Method}
+            \toprule
+            \multicolumn{1}{c|}{\multirow{2}{*}{$\Gamma$}} & \multicolumn{2}{c}{$BA$} & \multicolumn{2}{c}{$BAE_{Few}$} & \multicolumn{2}{c}{$KCU$} & \multicolumn{2}{c}{$KCUD$} & \multicolumn{2}{c}{$KCRDKL$} & \multicolumn{2}{c}{$KCOGL$}\\
+                    & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.} & time  & \multicolumn{1}{c}{iter.}\\
+            \midrule
+                1   & 0,015 & 2,96 & \textbf{0,004} & \textbf{1,28} & \textbf{0,004} & 1,68 & \textbf{0,004} & 1,44 & 0,005 & 1,56 & 0,005 & 1,50\\
+                21  & 0,208 & 8,28 & 0,073 & \textbf{1,0}  & \textbf{0,023} & 1,32 & \textbf{0,023} & 1,26 & 0,025 & 1,34 & 0,024 & 1,34\\
+                41  & 0,292 & 8,40 & 0,271 & \textbf{1,0}  & \textbf{0,079} & 1,32 & \textbf{0,079} & 1,26 & 0,084 & 1,34 & 0,083 & 1,34\\
+                61  & 0,422 & 8,24 & 0,507 & \textbf{1,0}  & 0,173 & 1,32 & \textbf{0,167} & 1,26 & 0,176 & 1,32 & 0,176 & 1,32\\
+                81  & 0,610 & 8,28 & 1,057 & \textbf{1,0}  & 0,314 & 1,48 & \textbf{0,281} & 1,26 & 0,297 & 1,32 & 0,296 & 1,32\\
+                101 & 0,833 & 8,48 & 1,798 & \textbf{1,0}  & 0,498 & 1,50 & \textbf{0,436} & 1,26 & 0,506 & 1,50 & 0,502 & 1,50\\
+            \bottomrule
+        \end{tabular}
+        \caption[Extrait du temps moyen et du nombre moyen d'itérations des 6 méthodes]{Extrait du temps moyen et du nombre moyen d'itérations des 6 méthodes pour $\Gamma\in\{1, 21, 41, 61, 81, 101\}$. \textit{Les valeurs sont arrondies au millième.}}
+        \label{tb:exp5_recap_global}
+    \end{table}
+    
+    \begin{figure}[htbp]
+        \centering
+            \includegraphics[width=\linewidth]{STG_construction_heuristics/images/exp4n_time_evolve.png}
+            \caption{Comparaison des temps de résolution des sous-problèmes et du problème Maître sans périodicité}
+            \label{fig:exp6_time_evolve}
+    \end{figure}
+
+    \subsection{Problème d'allocation de ressources robuste}
+    \label{sec:prb_2}
+
+    Afin d'évaluer la généralité de nos conclusions, nous avons appliqué le même protocole expérimental à un problème d'allocation de ressources pur (voir la formulation primal et dual du problème de \textit{RAP} en Annexes \ref{fig:modelisation_primal_rap} et \ref{fig:modelisation_dual_rap}). En annulant le coût de lancement de la chaîne de production, le problème Maître devient plus facile à résoudre, ce qui peut avoir un impact sur les performances des heuristiques basées sur la temporalité, comme $KCU$, $KCUD$ ou encore $KCOGL$.
+    
+    \begin{remarque}
+        Ce problème de \textit{RAP} étant moins compliqué, les méthodes $BA$ et $KC$ convergent vers la même solution objective pour toutes les instances testées.
+    \end{remarque}
+
+    \subsubsection{Impact sur le choix du scénario}
+
+    Sans le coût fixe $c^P$, le solveur n'a plus besoin de regrouper les productions : elle s'ajuste plus facilement à la demande. Néanmoins, l'expérience répétée sur le \textit{RAP} confirme que l'approche \textit{late} reste la plus performante. Le coût de stockage $c^I$ étant la principale pénalité, l'adversaire a systématiquement intérêt à retarder la consommation de l'incertitude.
+
+    \subsubsection{Validation de la nécessité de la factorisation ($N=1$ et $N=2$)}
+
+    Les expériences d'évaluation de la factorisation menées sur ce problème corroborent les résultats du \textit{Lot-Sizing}. Bien que le problème Maître soit mathématiquement moins complexe à résoudre à chaque itération, l'accumulation de scénarios non factorisés par $BAU$ et $BAUD$ entraîne une dégradation des temps de calcul pour les budgets d'incertitude élevés. 
+
+    À l'inverse, les heuristiques $KCU$ et $KCUD$ maintiennent des temps de résolution plus bas. Cela prouve que la supériorité de la compilation de connaissances ne dépend pas uniquement de la présence des coûts de lancement, mais bien de sa capacité à diminuerréduire la redondance combinatoire de l'incertitude via les \textit{DAG}.
+
+    \subsection{Validation de nos modèles par la méthode de Monte-Carlo}
+    \label{sec:monte_carlo}
+    
+    La résolution du problème de \textit{Lot-Sizing} par la décomposition de Benders nous garantit l'obtention d'un plan de production mathématiquement robuste contre le pire scénario d'incertitude. Néanmoins, dans un contexte industriel réel, la probabilité que la demande suive exactement cette configuration est faible. Afin d'évaluer la robustesse empirique et la viabilité économique de nos plans de production, nous avons complété notre étude par une simulation stochastique via une approche de Monte-Carlo.
+    
+    \subsubsection{Protocole expérimental}
+    \label{sec:monte_carlo_protocole}
+
+    Le principe consiste à figer le plan de production optimal $X^*$ généré par notre heuristique, puis à l'évaluer face à un très grand nombre de scénarios de demande aléatoires. Pour garantir la validité de l'expérience, chaque scénario est construit en suivant strictement toutes les contraintes du problème.
+
+    L'instance avec laquelle nous avons obtenu $X^*$ a été générée de la façon suivante. Elle utilise le même protocole expérimental que celui de la Section \ref{sec:protocole_exp}. Cependant, nous avons fixé $\Gamma=101$ et $\tau=0,9$. Pour chaque heuristique testée ($KCU$, $KCUD$, $KCRDKL$ et $KCOGL$), nous avons simulé $N_{MC} = 10\, 000$ scénarios aléatoires indépendants et identiquement distribués. Nous considérons que $N_{MC}$ est assez grand pour pouvoir utiliser les théorèmes suivants. 
+
+    Sous l'hypothèse de moyenne finie, la loi forte des grands nombres (LGN) nous assure que la moyenne empirique des coûts calculés sur ces $N_{MC}$ scénarios converge presque sûrement vers le paramètre théorique cible $\mu = \mathbb{E}[\text{Coût}(X^*, \xi)]$, qui représente l'espérance mathématique du coût réel de l'usine. En pratique, ce paramètre inconnu $\mu$, que nous noterons $EAC$ pour \textit{Expected Average Cost}, est approché par son estimateur consistant $\widehat{EAC}$ défini par l’Équation \eqref{eq:EAC}.
+    
+    \begin{equation}
+        \widehat{EAC} = \frac{1}{N_{MC}} \sum_{k=1}^{N_{MC}} \text{Coût}(X^*, \xi_k) \label{eq:EAC}
+    \end{equation}
+    
+    Sous l'hypothèse de variance finie, nous pouvons utiliser le théorème central limite (TCL). Indépendamment de la loi de distribution initiale de l'incertitude, le TCL nous permet d'approximer la distribution de cet estimateur par une loi Normale. Nous pouvons donc construire un intervalle de confiance à 95\,\% (voir l'Équation \eqref{eq:CI}) autour de l'estimateur $\widehat{EAC}$ en utilisant l'écart-type empirique, noté $\hat{\sigma}$. Cela permettra de vérifier statistiquement que notre solution est stable.
+
+    \begin{equation}
+        CI_{95\,\%} = \left[ \widehat{EAC} \pm 1,96 \frac{\hat{\sigma}}{\sqrt{N_{MC}}} \right] \label{eq:CI}
+    \end{equation}
+
+    \begin{remarque}
+        Ceci est autorisé par le théorème de Slutsky. La statistique $\sqrt{N_{MC}}(\widehat{EAC}-\mu)/\sigma$ converge en loi vers $\mathcal{N}(0, 1)$ (TCL), et $\hat{\sigma}$ converge en probabilité vers $\sigma$ (LGN). Le théorème garantit alors que remplacer $\sigma$ par $\hat\sigma$ ne change pas la loi limite.
+    \end{remarque}
+    
+    \subsubsection{Analyse de la robustesse}
+    
+    Le Tableau \ref{tab:montcarlo} synthétise les résultats statistiques obtenus lors de cette simulation. \footnote{Pour plus de lisibilité, les résultats des heuristiques de référence ($BA$, $BAE_{All}$ et $BAE_{Few}$) sont consultables dans le Tableau \ref{tab:montcarlo_global} (situé en Annexe \ref{sec:annexe:montcarlo_tab}).}
+    
+    \begin{table}[h]
+        \centering
+        \begin{tabular}{c | c c c c}
+            \toprule
+             & $KCU$ & $KCUD$ & $KCRDKL$ & $KCOGL$\\
+            \midrule
+            $\widehat{EAC}$& 9\,828,08 & 9\,828,94 & 9\,828,37 & 9\,827,92\\
+            $\hat{\sigma}$ & 40,24 & 40,15 & 40,08 & 39,80\\
+            CI$_{95\,\%}$  & $[9\,827,30;\, 9\,828,87]$ & $[9\,828,15;\, 9\,829,7 3]$ & $[9\,827,58;\, 9\,829,15]$ & $[9\,827,14;\, 9\,828,71]$\\
+            WCS         & 9\,974,20  & 9\,965,08 & 9\,977,12 & 9\,975,72\\
+            TWC         & 10\,034   & 10\,034 & 10\,034 & 10\,034\\
+            \bottomrule
+        \end{tabular}
+        \caption[Analyse de la robustesse d'un plan de production par la méthode de Monte-Carlo ($KCU$, $KCUD$, $KCRDKL$ et $KCOGL$)]{Analyse de la robustesse d'un plan de production par la méthode de Monte-Carlo ($KCU$, $KCUD$, $KCRDKL$ et $KCOGL$). \textit{On a : EAC pour \enquote{expected average cost} ; WCS pour \enquote{worst-case simulated} et TWC pour \enquote{theoretical worst-case}.}}
+        \label{tab:montcarlo}
+    \end{table}
+    
+    L'analyse de ces données valide empiriquement la pertinence de notre modèle d'optimisation robuste. Premièrement, nous constatons que, pour toutes les heuristiques, le pire cas simulé aléatoirement (\textit{WCS}) est strictement inférieur au pire cas théorique (\textit{TWC}) de $10\,034$, garanti par l'algorithme de Benders. Le simulateur, sur $10\,000$ itérations, n'a jamais pu trouver une combinaison d'incertitudes capable de dépasser la borne supérieure établie par le problème Maître. Cela certifie que l'approche adverse identifie bien la borne supérieure absolue du problème. Deuxièmement, l'écart-type ($\sigma \approx 40$) est relativement faible au regard des coûts totaux. Les intervalles de confiance à $95\,\%$ sont très serrés. Cette faible variance prouve que les plans de production générés par nos heuristiques sont industriellement stables. Enfin, le coût moyen espéré (EAC $\approx 9\,828$) illustre le concept du \enquote{prix de la robustesse}. Cet indicateur mesure la perte de performance que l'on accepte de payer pour se protéger contre l'incertitude. Pour éviter une perte maximale théorique de $10\,034$, le modèle prévoit des stocks de sécurité. Cela génère un coût quotidien moyen qui est légèrement inférieur. Même si les méthodes $KCOGL$ et $KCU$ semblent donner des plans un peu moins coûteux, les résultats montrent que nos méthodes aboutissent à des solutions robustes face à l'incertitude.
+    
+    \subsection{Conclusion \& Pistes d'améliorations}
+    
+    Cette étude a présenté et évalué plusieurs heuristiques de compilation de connaissances pour la résolution robuste de problèmes de \textit{Lot-Sizing} via la décomposition de Benders. L'objectif de cette analyse était d'identifier la stratégie d'extraction des scénarios adverses la plus efficace, en termes de compromis entre la qualité des coupes générées et le coût computationnel associé.
+    
+    Après avoir réalisé plusieurs expériences, nous pouvons tirer trois conclusions quant à la manière la plus efficace de modéliser et d'extraire l'information adverse. L'intégration des pires scénarios sous forme de chemins au sein d'un graphe partiel de budget permet au problème Maître de limiter l'explosion combinatoire. L'expérience menée sur $N=2$ scénarios a démontré que forcer l'adversaire aux extrêmes temporels génère des coupes plus discriminantes. Même si l'approche \hogl nous semblait intéressante d'un point de vue mathématique, elle s'est révélée sous-optimale, apportant un gain total très marginal. A l'inverse, la baseline stochastique \rdkl s'impose comme une méthode plus robuste pour des quotas de sélection plus larges ($N > 2$).
+    
+    La limite des méthodes aléatoires \baef et \rdkl est qu'elles sont \enquote{aveugles}. En tirant les scénarios de manière uniforme dans l'ensemble des chemins candidats, nous traitons toutes les attaques de la même façon. Or, dans la réalité, certaines configurations d'incertitude ont beaucoup plus de chances de dégrader la valeur objective  du Maître que d'autres.
+    
+    De plus, comme nous l'avons dit en introduction, l'apprentissage automatique est de plus en plus présent ; nous pouvons y voir une ouverture vers l'Apprentissage par Renforcement (\textit{Reinforcement Learning} - \textit{RL}). L'idée serait de remplacer ce tirage uniforme par un agent intelligent capable d'apprendre une politique de sélection $\pi(a|s)$. Concrètement, le modèle s'articulerait de la manière suivante. L'état $s$ serait représenté par la topologie du graphe de budget partiel généré par une des heuristiques. L'action $a$ consisterait à cibler et à pondérer les scénarios adverses les plus pertinents parmi les candidats. Enfin, le score final serait mesuré par la capacité de la coupe de Benders générée à dégrader fortement la borne inférieure du Maître.
+    
+    Étant donné que notre graphe de budget est un \textit{DAG}, l'utilisation d'un Réseau de Neurones Graphiques (\textit{GNN}) comme approximateur de fonction de valeur serait pertinente. Les \textit{GNN} sont conçus pour traiter ces structures de données non-euclidiennes et pourraient encoder les contraintes de capacité locales. Contrairement à $KCOGL$, nous nous affranchissons de la complexité en $\mathcal{O}(N^2)$ liée au calcul des distances $L_1$. Contrairement à $KCRDKL$, l'extraction n'est plus aléatoire. L'agent apprendrait à identifier les scénarios critiques, couplant ainsi la vitesse d'extraction de la compilation de connaissances avec l'intelligence de l'apprentissage automatique.
+
+    Une sixième expérience consisterait à modéliser une variante du problème standard de Benders Adverse. Elle renverrait $N$ scénarios au Maître par itération, mais sans utiliser la compilation de connaissances. Si, au lieu de fusionner les différents graphes de budget, nous concaténons simplement les différents scénarios dans une liste, nous pourrions alors vérifier si la factorisation matricielle est plus importante que l'action de ramener plusieurs scénarios par itération. Lors du \textit{backtracking}, pour générer ces $N$ scénarios, nous pourrions utiliser un algorithme des $K$-plus longs chemins en adaptant le \textit{backtracking} par un algorithme de type \textit{Yen}. Formellement introduit par Jin Y. Yen \cite{yen_k_shortest_path}, il s'agit d'un algorithme de recherche du plus court chemin. Cependant, en multipliant le coût des arcs par ($-1$), il permet de trouver les plus longs chemins dans le \textit{DAG} (cette approche à notamment été développée par Eppstein dans \cite{eppstein_k_shortest_path}). Nous pourrions également intégrer directement des heuristiques de calcul de distance. Nous conjecturons que cette approche ne sera pas optimale. En effet, la taille du Maître va croître, car ajouter $N$ scénarios par itération implique d'ajouter $\mathcal{O}(NT)$ variables et contraintes au modèle \textit{CPLEX}. Enfin, bien que nous économisions du temps en limitant le nombre d'itérations, le temps de résolution risque d'exploser. Nous testerons cette hypothèse avant la fin du stage.
+    
+	% ======================================== CONCLUSION ========================================
+    \clearpage
+	\section{Conclusion}
+	
+	Dans cette dernière section, nous ferons le point sur le travail qui a été réalisé durant ce stage. Puis, nous détaillerons les apports techniques et professionnels associés.
+
+	\subsection{Synthèse sur le travail effectué}
+
+    Ce stage a eu pour objectif principal l'étude et l'amélioration des méthodes d'optimisation robuste appliquées au problème de \textit{Lot-Sizing} sous incertitude quant à la demande cumulée.
+
+    Le travail s'est d'abord concentré sur la restructuration d'un modèle informatique pour le rendre stable et fonctionnel. Face au constat que l'approche probabiliste souffrait d'une explosion combinatoire, le stage a eu pour but de concevoir, d'implémenter et d'évaluer de nouvelles heuristiques d'extraction de scénarios. Les différentes expériences ont permis de démontrer la supériorité et la robustesse de la factorisation des connaissances, notamment par le biais de l'heuristique $KCUD$.
+	
+	\subsection{Apports professionnels}
+
+    Sur le plan professionnel, cette expérience m'a permis de découvrir de l'intérieur le fonctionnement d'un laboratoire de recherche, ses niveaux d'exigence et cette effervescence intellectuelle.
+
+    La confiance que m'ont accordée Romain Guillaume et Christian Artigues m'a permis d'acquérir une certaine autonomie quant à la gestion de l'avancement d'une recherche. J'ai pu m’approprier un sujet complexe en justifiant mes choix mathématiques face à eux. Dans le même sens, ce stage a également renforcé ma rigueur et mon formalisme mathématique, indispensables pour modéliser correctement les problèmes. Au-delà des compétences techniques, l'effervescence de la recherche a confirmé mon souhait de m’investir plus tard dans ce domaine.
+
+    De plus, ces résultats sont prometteurs et ouvrent la voie à une publication dans une conférence en recherche opérationnelle. Être coauteur sera bénéfique pour commencer une carrière en recherche.
+	
+	\subsection{Apports techniques}
+
+    Techniquement, ce stage s'est avéré formateur. D'un point de vue informatique, j'ai considérablement renforcé mes compétences en développement \textit{C++} ainsi qu'en modélisation \textit{CPLEX}.
+
+    Sur le plan théorique, j'ai approfondi mes connaissances en optimisation combinatoire, en théorie des graphes ainsi qu'en programmation dynamique. J'ai également pu m'approprier la méthode de Benders, heuristique qui nous sera enseignée en deuxième année de master.
+
+    Enfin, dans la continuité de cette première année de master en recherche opérationnelle, j'ai approfondi mes compétences en recherche. Notamment sur la capacité d'effectuer une veille bibliographique et sur l'élaboration de protocoles expérimentaux.
+    
+	\subsection{Perspectives}
+
+    Ce stage ouvre plusieurs perspectives. Comme évoqué précédemment, la transition vers des modèles d'apprentissage automatique constitue la suite logique de ces travaux. Après avoir échangé longuement avec des doctorant\pt e\pt s du laboratoire, la possibilité d'effectuer une thèse dans la continuité de cette thématique ou sur un nouveau sujet est une perspective intéressante que je laisserai mûrir durant l'année prochaine.
+    
+	\vfill{}
+	\paragraph{Utilisation de l'intelligence artificielle.} Différents outils d'IA ont été utilisés durant ce stage à des fins d'aide à la compréhension de notions complexes et d'aide à la correction de code, mais n'ont pas été moteurs de la réflexion. 
+	
+	% ======================================== BIBLIOGRAPHIE ========================================
+	\printbibliography
+    
+	% ======================================== ANNEXES ========================================
+	\clearpage
+	\section*{Annexes}
+	\addcontentsline{toc}{part}{Annexes}
+
+    %\pagenumbering{roman}
+    \appendix
+    
+    \begingroup
+        \etocsettocstyle{\subsection*{Sommaire des annexes}}{}
+        
+        \localtableofcontents
+    \endgroup
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Définition d'un graphe de budget pour un problème de $Lot-Sizing$}
+    \label{sec:annexe:def:graphe_budget}
+
+    \begin{definition}{Graphe de budget pour un problème de $Lot-Sizing$}{graphe_budget}
+		On note ce graphe $\mathcal{G}=(V, A)$. L'ensemble des nœuds $V$ partitionné en $T+2$ niveaux et, mis à part le premier et le dernier niveau qui contiennent un unique nœud chacun, chaque niveau contient $\Gamma +1$ nœuds. On note respectivement $v_0$ et $v_{T+1}$ les nœuds du premier et du dernier niveau, et $v_{t, i}$ pour $1\leq t\leq T$ et $0\leq i \leq \Gamma$ tous les autres nœuds du graphe. L'ensemble des arcs $A$ est construit de sorte que l'arc de $v_{t-1, i}$ vers $v_{t, j}$ existe et si et seulement si $i\leq j$ et $j-i\leq\Delta_t$ pour chaque $t$ (ou niveau) compris entre $1$ et $T$, et un arc de $v_{T, i}$ vers $v_{T+1}$ est défini pour $i$ compris entre $0$ et $\Gamma$. Ce graphe est tel que chaque chemin de $v_0$ vers $v_{T+1}$ représente un scénario de $\mathcal{U}$, et que si un nœud $v_{t, i}$ est sur ce chemin, alors $i$ unités de budget ont été consommées entre la première période et la période $t$. Ensuite, on définit les coûts des arcs de sorte qu'ils représentent chacun la contribution à la fonction objectif de la décision de faire varier la demande à une période donnée pour une solution $X$ donnée. Plus formellement, on définit les coûts des arcs par :
+
+   		\[
+    		c_{t-1, i, t, j}=\left\{
+    		\begin{array}{ll}
+    			\max\{c^I(X_t-(\hat{\mathcal{D}}_t-(j-i))),\\
+    			c^B(\hat{\mathcal{D}}_t+(j-i)-X_t)\} + c^Py_t & \text{si}\, 1\leq t\leq T-1,\\
+    			\max\{c^I(X_t-(\hat{\mathcal{D}}_t-(j-i))) - b^P(\hat{\mathcal{D}}_t - (j-i)), \\
+    			c^B(\hat{\mathcal{D}}_t+(j-i)-X_t) - b^PX_t\} + c^Py_t & \text{si}\, t=T,\\
+    			0 & \text{si}\, t=T+1
+    		\end{array}
+    		\right.
+   		\]
+        
+		où $c_{t-1, i, t, j}$ est le coût de l'arc entre les nœuds $v_{t-1, i}$ et $v_{t, j}$ lorsque cet arc existe, et $y_t=0$ si $X_{t-1}=X_t$ et $1$ sinon.
+        
+        {\footnotesize
+            \hrulefill
+        
+            Source \cite{guillaume2020robustproductionplanningbudgeted}.
+        }
+	\end{definition}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Définition d'un graphe de budget pour un problème de $RAP$}
+    \label{sec:annexe:def:graphe_budget_RAP}
+
+    \begin{definition}{Graphe de budget pour un problème de $RAP$}{graphe_budget_RAP}
+		On note ce graphe $\mathcal{G}=(V, A)$. L'ensemble des nœuds $V$ partitionné en $T+2$ niveaux et, mis à part le premier et le dernier niveau qui contiennent un unique nœud chacun, chaque niveau contient $\Gamma +1$ nœuds. On note respectivement $v_0$ et $v_{T+1}$ les nœuds du premier et du dernier niveau, et $v_{t, i}$ pour $1\leq t\leq T$ et $0\leq i \leq \Gamma$ tous les autres nœuds du graphe. L'ensemble des arcs $A$ est construit de sorte que l'arc de $v_{t-1, i}$ vers $v_{t, j}$ existe et si et seulement si $i\leq j$ et $j-i\leq\Delta_t$ pour chaque $t$ (ou niveau) compris entre $1$ et $T$, et un arc de $v_{T, i}$ vers $v_{T+1}$ est défini pour $i$ compris entre $0$ et $\Gamma$. Ce graphe est tel que chaque chemin de $v_0$ vers $v_{T+1}$ représente un scénario de $\mathcal{U}$, et que si un nœud $v_{t, i}$ est sur ce chemin, alors $i$ unités de budget ont été consommées entre la première période et la période $t$. Ensuite, on définit les coûts des arcs de sorte qu'ils représentent chacun la contribution à la fonction objectif de la décision de faire varier la demande à une période donnée pour une solution $X$ donnée. Plus formellement, on définit les coûts des arcs par :
+
+   		\[
+    		c_{t-1, i, t, j}=\left\{
+    		\begin{array}{ll}
+    			\max\{c^I(X_t-(\hat{\mathcal{D}}_t-(j-i))),\\
+    			c^B(\hat{\mathcal{D}}_t+(j-i)-X_t)\} & \text{si}\, 1\leq t\leq T-1,\\
+    			\max\{c^I(X_t-(\hat{\mathcal{D}}_t-(j-i))) - b^P(\hat{\mathcal{D}}_t - (j-i)), \\
+    			c^B(\hat{\mathcal{D}}_t+(j-i)-X_t) - b^PX_t\} & \text{si}\, t=T,\\
+    			0 & \text{si}\, t=T+1
+    		\end{array}
+    		\right.
+   		\]
+        
+		où $c_{t-1, i, t, j}$ est le coût de l'arc entre les nœuds $v_{t-1, i}$ et $v_{t, j}$ lorsque cet arc existe, et $y_t=0$ si $X_{t-1}=X_t$ et $1$ sinon.
+        
+        {\footnotesize
+            \hrulefill
+        
+            Définition basée sur les travaux de  \cite{guillaume2020robustproductionplanningbudgeted}.
+        }
+	\end{definition}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Définition d'un graphe partiel de budget}
+    \label{sec:annexe:def:graphe_partiel_budget}
+    
+    \begin{definition}{Graphe partiel de budget}{graphe_partiel_budget}
+		Soit $\mathcal{G}=(V, A)$ un graphe de budget défini selon les Définitions~\ref{def:graphe_budget} et~\ref{def:graphe_budget_RAP}. On dit que $\mathcal{G}'=(V, A')$ est un graphe partiel de budget de $\mathcal{G}$ si $A'\subset A$ et, pour tout arc $a\in A'$, il existe un chemin de $v_0$ vers $v_{T+1}$ passant par l'arc $a$. Les poids des arcs de ce graphe sont calculés de la même manière que pour le graphe défini précédemment. On a alors :
+
+        \[
+            \mathcal{U}_{\mathcal{G}'}\subset \mathcal{U}_{\mathcal{G}}.
+        \]
+
+        {\footnotesize
+            \hrulefill
+        
+            Source \cite{portoleauTHESIS}.
+        }
+	\end{definition}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithme de programmation dynamique du problème \textbf{Adv} ($BAE$)}
+    \label{sec:annexe:algo_adv}
+
+    \begin{algorithm}
+        \caption{Adv\_subGraph}
+        \label{alg:adv_subgraph}
+        
+        \Require{$\mathcal{G}=(V, A) \text{ and } \tau\in[0, 1]$}
+        \Ensure{$\mathcal{G}'=(V, A'), \pi_{T+1}$}
+        
+        $\pi_0 \gets 0$\;
+        
+        \For{$t=1 \rightarrow T+1$}{
+            \For{$j=0 \rightarrow \Gamma+1$}{
+                $\pi_{t, j} \gets \max\{\pi_{t-1, i}+c_{t-1, i, t, j} \mid (v_{t-1, i}, v_{t, j}) \in A\}$\;
+            }
+        }
+        
+        $A' \gets \{\}$\;
+        
+        \For{$t=T \rightarrow 1$}{
+            \For{$j=0 \rightarrow \Gamma$}{
+                
+                \If{$\pi_{T, j} \geq \tau\pi_{T+1} \text{ and } t=T$}{
+                    $A' \gets A' \cup \{(v_{T, j}, v_{T+1})\}$\;
+                    $v_{T, j} \gets \text{marqued}$\;
+                }
+                
+                \If{$v_{t, j} \text{ marqued}$}{
+                    \For{$i=0 \rightarrow \Gamma$}{
+                        \If{$\pi_{t-1, i}+c_{t-1, i, t, j} = \pi_{t, j}$}{
+                            $A' \gets A' \cup \{(v_{t-1, i}, v_{t, j})\}$\;
+                            $v_{t-1, i} \gets \text{marqued}$\;
+                        }
+                    }
+                }            
+            }
+        }
+        
+        \Return $\mathcal{G}'=(V, A'), \pi_{T+1}$\;
+    \end{algorithm}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithme d'initialisation du budget d'incertitude}
+    \label{sec:annexe:gamma_proportional}
+    
+    \begin{algorithm}
+        \caption{Proportional Initialization of Uncertainty Bounds}
+        \label{alg:gamma_proportional}
+    
+        \Require{Total budget $\Gamma$, Adverse margin $\alpha$, Marginal requests $d$, Total demand $D_{total}$}
+        \Ensure{Proportional uncertainty bounds $\Delta$}
+            
+        \For{$t=1$ \textbf{to} $T$}{
+            
+            \eIf{$d_t == 0$}{
+                $\Delta_t \gets 0$\;
+            }{
+                $p_t \gets \frac{d_t}{D_{total}}$ \tcp*{Share of demand in period $t$ relative to total demand}
+                $\Delta_t \gets \left\lceil (\Gamma \times \alpha) \times p_t \right\rceil$ \tcp*{Proportional budget allocation}
+                
+                \If{$\Delta_t > d_t$}{
+                    $\Delta_t \gets d_t$\; \tcp*{We cannot cancel more requests than there are}
+                }
+            }
+        }
+        
+        \Return $\Delta$\;
+    \end{algorithm}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Définition du problème primal de $RAP$}
+    \label{sec:annexe:prb_primal_RAP}
+
+    \textit{Les variables de décision et les paramètres communs avec le problème de Lot-Sizing conservent les mêmes définitions que celles introduites à la Section \ref{sec:prb_primal_lotsizing}.}
+    
+    \begin{figure}[htbp]
+        \begin{align}
+            \label{RAP-prb}
+            \min\quad & z \\
+            \text{s.t.}\quad & \sum_{t=1}^{T}\left(c^I I_{t,\xi} + c^B B_{t,\xi} - b^P s_{t,\xi}\right) \le z &&  \forall\xi\in U,\\
+            & B_{t,\xi}-I_{t,\xi}=D_t^\xi-X_t && \forall t\in[T],\ \forall\xi\in U,\\
+            & \sum_{i=1}^{t}s_{i,\xi}=D_t^\xi-B_{t,\xi} && \forall t\in[T],\ \forall\xi\in U,\\
+            & B_{t,\xi},\,I_{t,\xi},\,s_{t,\xi}\ge0 && \forall t\in[T],\ \forall\xi\in U,\\
+            & X\in\mathcal{X}\subseteq\mathbb{R}_+^T
+        \end{align}
+        
+        \caption{Modélisation du problème primal de \textit{RAP}}
+        \label{fig:modelisation_primal_rap}
+    \end{figure}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Définition du problème dual de $RAP$}
+    \label{sec:annexe:prb_dual_RAP}
+
+    \textit{Les variables de décision et les paramètres communs avec le problème de Lot-Sizing conservent les mêmes définitions que celles introduites à la Section \ref{sec:prb_dual_lotsizing}.}
+    
+    \begin{figure}[htbp]
+        \begin{align}
+    		\min\quad & \pi_{T+1}\\
+    		\text{s.t.}\quad &\pi_{t,j}-\pi_{(t-1),i} \geq c^I\left(X_t-(\hat{\mathcal{D}}_t-(j-i))\right), &&t\in[1,T-1],\ a_{t,i,j}\in A',\\
+    		&\pi_{t,j}-\pi_{(t-1),i} \ge c^B\left(\hat{\mathcal{D}}_t+(j-i)-X_t\right), && t\in[1,T-1],\ a_{t,i,j}\in A',\\
+    		&\pi_{t,j}-\pi_{(t-1),i} \ge c^I\left(X_t-(\hat{\mathcal{D}}_t-(j-i))\right) -b^P(\hat{\mathcal{D}}_t-(j-i)), && t=T,\ a_{t,i,j}\in A',\\
+    		&\pi_{t,j}-\pi_{(t-1),i} \geq c^B(\hat{\mathcal{D}}_t + (j-i)-X_t)-b^PX_t, && t=T,\ a_{t,i,j}\in A',\\
+    		& \pi_{T+1}-\pi_{T, i}\geq 0, && 0\leq i\leq \Gamma,\\
+    		&\pi_0=0,\, \pi_v\in\mathbb{R}, && v\in V,\\
+    		& X\in\mathcal{X}
+    	\end{align}
+        
+        \caption{Modélisation du problème dual de \textit{RAP}}
+        \label{fig:modelisation_dual_rap}
+    \end{figure}
+ 
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithme d'extraction du scénario optimal ($KCU$)}
+    \label{sec:annexe:extraction_kcu}
+
+    \begin{algorithm}
+        \caption{Greedy Extraction of the Optimal Scenario (KCU)}
+        \label{alg:kcu_extraction}
+        
+        \Require{Dual matrix $\pi$, Costs matrix $c$, Optimal cost $ub\_cost$, Tolerance $\epsilon$}
+        \Ensure{Partial graph $\mathcal{G}_{sub}$ containing the optimal scenario}
+        
+        $\mathcal{G}_{sub} \gets \text{Initialize an empty graph}$\;
+        $j_{curr} \gets -1$\;
+        
+        \For{$i = 0$ \textbf{to} $\Gamma$}{
+            \If{$|\pi[T][i] - ub\_cost| < \epsilon$}{
+                $j_{curr} \gets i$ \tcp*{Search for the first optimal terminal node}
+                \textbf{break}\;
+            }
+        }
+        
+        \If{$j_{curr} \neq -1$}{
+            \text{Add the arc } $(T, j_{curr}) \rightarrow S_{end} \text{ in } \mathcal{G}_{sub}$\;
+            
+            \For{$t = T$ \textbf{downto} $1$}{
+                $arc\_found \gets \text{false}$\;
+                
+                \For{$i = 0$ \textbf{to} $j_{curr}$ \tcp*{Search for optimal antecedents}}{
+                    \If{\text{The transition } $(i \rightarrow j_{curr})$ \text{ is physically valid}}{
+                        
+                        \If{$|\pi[t][j_{curr}] - (\pi[t-1][i] + c[t][i][j_{curr}][0])| < \epsilon$}{
+                            \text{Add the overstocking arc in } $\mathcal{G}_{sub}$ \tcp*{Type 0}
+                            $j_{curr} \gets i$\;
+                            $arc\_found \gets \text{True}$\;
+                            \textbf{break}\;
+                        }
+                        
+                        \If{$|\pi[t][j_{curr}] - (\pi[t-1][i] + c[t][i][j_{curr}][1])| < \epsilon$}{
+                            \text{Add the sold out arc in } $\mathcal{G}_{sub}$ \tcp*{Type 1}
+                            $j_{curr} \gets i$\;
+                            $arc\_found \gets \text{True}$\;
+                            \textbf{break}\;
+                        }
+                        
+                    }
+                }
+                \If{\textbf{not} $arc\_found$}{
+                    \textbf{break}\;
+                }
+            }
+        }
+        
+        \Return $\mathcal{G}_{sub}$\;
+    \end{algorithm}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithmes d'extraction des scénarios optimaux ($BAU$)}
+    \label{sec:annexe:bau_extraction}
+
+    
+
+
+    
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithmes d'extraction des scénarios optimaux ($BAUD$)}
+    \label{sec:annexe:baud_extraction}
+
+    
+    
+    
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithmes d'extraction des scénarios optimaux ($KCUD$)}
+    \label{sec:annexe:kcud_extraction}
+
+    \begin{algorithm}
+    \caption{Extraction of the Optimal Paths (KCUD)}
+        \label{alg:kcud_extraction}
+        
+        \Require{Dual matrix $\pi$, Costs matrix $c$, Optimal cost $ub\_cost$, Tolerance $\epsilon$}
+        \Ensure{Partial graph $\mathcal{G}_{sub}$ containing the two paths}
+        
+        $\mathcal{G}_{sub} \gets \emptyset$\;
+        $start\_j\_late \gets -1$\;
+        $start\_j\_early \gets -1$\;
+        
+        \For{$i=0$ \textbf{to} $\Gamma$ \tcp*{Searching for starting points at $t=T$}}{
+            \If{$|\pi[T][i] - ub\_cost| < \epsilon$}{
+                \If{$start\_j\_late == -1$}{
+                    $start\_j\_late \gets i$ \tcp*{First budget encountered (the lowest index)}
+                }
+                $start\_j\_early \gets i$ \tcp*{Last budget encountered (the highest index)}
+            }
+        }
+    
+        \If{$start\_j\_late \neq -1$}{
+            $\mathcal{G}_{sub} \gets \mathcal{G}_{sub} \cup \text{Adding the arches towards the sink } (T+1, 0)$\;
+            
+            \text{Extract\_Extreme\_Path}($start\_j\_late$, \text{"upward"}, $\mathcal{G}_{sub}$) \tcp*{See Algorithm \ref{alg:extract_extreme_path}}
+            
+            \If{$start\_j\_late \neq start\_j\_early$ \tcp*{Avoid recalculating if the points are $=$}}{
+                \text{Extract\_Extreme\_Path}($start\_j\_early$, \text{"descending"}, $\mathcal{G}_{sub}$)\;
+            }
+        }
+        
+        \Return $\mathcal{G}_{sub}$\;
+    \end{algorithm}
+
+    \begin{algorithm}
+        \caption{Configurable Reporting Function}
+        \label{alg:extract_extreme_path}
+        
+        \Fn{\text{Extract\_Extreme\_Path}($j_{start}$, $direction$, $\mathcal{G}_{sub}$)}{
+            $j_{curr} \gets j_{start}$\;
+            
+            \For{$t = T$ \textbf{downto} $1$}{
+                $arc\_found \gets \text{False}$\;
+                \text{Define the loop according to } $direction \text{ : } 0 \to j_{curr} \text{ or } j_{curr} \to 0$\;
+                
+                \For{\textbf{each} $i$ \text{ in the loop}}{
+                    \If{\text{The transition } $(i \rightarrow j_{curr})$ \text{ is physically valid}}{
+                        \If{$|\pi[t][j_{curr}] - (\pi[t-1][i] + c[t][i][j_{curr}][0])| < \epsilon$}{
+                            $\mathcal{G}_{sub} \gets \mathcal{G}_{sub} \cup \{(t-1, i) \xrightarrow{0} (t, j_{curr})\}$ \tcp*{Type 0}
+                            $j_{curr} \gets i$, $arc\_found \gets \text{True}$\;
+                            \textbf{break}\;
+                        }
+                        
+                        \If{$|\pi[t][j_{curr}] - (\pi[t-1][i] + c[t][i][j_{curr}][1])| < \epsilon$}{
+                            $\mathcal{G}_{sub} \gets \mathcal{G}_{sub} \cup \{(t-1, i) \xrightarrow{1} (t, j_{curr})\}$ \tcp*{Type 1}
+                            $j_{curr} \gets i$, $arc\_found \gets \text{True}$\;
+                            \textbf{break}\;
+                        }
+                    }
+                }
+                \If{\textbf{not} $arc\_found$}{
+                    \textbf{break}\;
+                }
+            }
+        }
+    \end{algorithm}
+    
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section[Algorithme récursif d'extraction des scénarios ($DFS$)]{Algorithme récursif d'extraction des scénarios ($DFS$) ($KCRDK$, $KCRDKL$, $KCOG$, $KCOGL$)}
+    \label{sec:annexe:dfs}
+
+    \begin{algorithm}
+        \caption{Recursive Extraction of Scenarios ($DFS$) ($KCOG$, $KCOGL$, $KCRDK$, $KCRDKL$)}
+        \label{alg:dfs_extraction}
+        
+        \Require{Period $t$, Local budget $j$, Dual matrix $\pi$, Costs matrix $c$, Nominale solution $sol$, Current path $P_{curr}$, Set of scenarios $P_{all}$, Exploration limit $L$, Tolerance $\epsilon$}
+        \Ensure{$P_{all}$ updated}
+        
+        \If{$|P_{all}| \geq L$}{
+            \Return \tcp*{Truncation of the search space}
+        }
+        
+        \If{$t == 0$}{
+            $P_{rev} \gets \text{reverse}(P_{curr})$ \tcp*{Righting}
+            $P_{all} \gets P_{all} \cup \{P_{rev}\}$\;
+            \Return\;
+        }
+        
+        \For{$i = 0$ \textbf{to} $j$ \tcp*{Assessment of past budgets}}{
+            \If{$j \leq i + sol.\Delta t[t-1]$ \textbf{and} ($t \neq 1$ \textbf{or} $i == 0$) \tcp*{Feasibility of the budget transition}}{
+                
+                \If{$(j-i) \leq sol.dt[t-1]$ \tcp*{Type 0}}{
+                    \If{$|\pi[t][j] - (\pi[t-1][i] + c[t][i][j][0])| < \epsilon$}{
+                        $P_{curr} \gets P_{curr} \cup \{(t, i, j, 0)\}$\;
+                        \text{$Extract\_Paths\_DFS$}($t-1, i, \pi, c, sol, P_{curr}, P_{all}, L, \epsilon$)\;
+                        $P_{curr} \gets P_{curr} \setminus \{(t, i, j, 0)\}$\;
+                    }
+                }
+                
+                \If{$|\pi[t][j] - (\pi[t-1][i] + c[t][i][j][1])| < \epsilon$ \tcp*{Type 1}}{
+                    $P_{curr} \gets P_{curr} \cup \{(t, i, j, 1)\}$\;
+                    \text{$Extract\_Paths\_DFS$}($t-1, i, \pi, c, sol, P_{curr}, P_{all}, L, \epsilon$)\;
+                    $P_{curr} \gets P_{curr} \setminus \{(t, i, j, 1)\}$\;
+                }
+            }
+        }
+    \end{algorithm}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Schéma du fonctionnement de l'algorithme $DFS$}
+    \label{sec:annexe:schema_dfs}
+    
+    \begin{figure}[H]
+        \centering
+        \begin{tikzpicture}[
+            >=Stealth,
+            node distance=2cm and 1.5cm,
+            state/.style={circle, draw=black!70, thick, minimum size=0.8cm, inner sep=0pt, fill=white},
+            optimal/.style={circle, draw=red, thick, minimum size=0.8cm, inner sep=0pt, fill=red!15},
+            forward/.style={->, gray!40, thick},
+            backward/.style={->, red, very thick, dashed}
+        ]
+            % Axes
+            \draw[->, thick] (-1, -1) -- (9, -1) node[right] {Temps $t$};
+            \draw[->, thick] (-1, -1) -- (-1, 3.5) node[above] {Budget $j$};
+            
+            % Couches de noeuds
+            \node[state] (t0_0) at (0, 0) {$0,0$};
+            
+            \node[state] (t1_0) at (2, 0) {};
+            \node[state] (t1_1) at (2, 1.5) {};
+            
+            \node[state] (t2_0) at (4, 0) {};
+            \node[state] (t2_1) at (4, 1.5) {};
+            \node[state] (t2_2) at (4, 3) {};
+            
+            \node[state] (t3_1) at (6, 1.5) {};
+            \node[state] (t3_2) at (6, 3) {};
+            
+            % Noeud optimal final
+            \node[optimal] (tT_opt) at (8, 3) {$\pi_T$};
+            %\node[state] (tT_sub) at (8, 1.5) {};
+        
+            % Arcs "forward"
+            \draw[forward] (t0_0) -- (t1_0);
+            \draw[forward] (t0_0) -- (t1_1);
+            \draw[forward] (t1_0) -- (t2_0);
+            \draw[forward] (t1_0) -- (t2_2);
+            \draw[forward] (t1_0) -- (t2_1);
+            \draw[forward] (t1_1) -- (t2_1);
+            \draw[forward] (t1_1) -- (t2_2);
+            %\draw[forward] (t2_0) -- (t3_2);
+            \draw[forward] (t2_1) -- (t3_1);
+            \draw[forward] (t2_1) -- (t3_2);
+            \draw[forward] (t2_2) -- (t3_2);
+            \draw[forward] (t3_1) -- (tT_opt);
+            \draw[forward] (t3_2) -- (tT_opt);
+            %\draw[forward] (t3_2) -- (tT_sub);
+            
+            % Chemin de Backtracking DFS
+            \draw[backward] (tT_opt) to[bend right=15] node[above, sloped, font=\small\bfseries, text=black] {$|\pi_T - (\pi_{T-1} + c)| < \epsilon$} (t3_2);
+            \draw[backward] (t3_2) -- (t2_1);
+            \draw[backward] (t2_1) -- (t1_1);
+            \draw[backward] (t1_1) -- (t0_0);
+            
+            % Légende
+            \node[draw, fill=white, rounded corners, anchor=north west] at (0, 3.5) {
+                \begin{tabular}{l}
+                    \textcolor{red}{\textbf{- -}} \small \textbf{Remontée $DFS$}
+                \end{tabular}
+            };
+        \end{tikzpicture}
+        \caption{Schéma du fonctionnement de l'algorithme $DFS$}
+        \label{fig:dfs}
+    \end{figure}
+    
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithme de discrétisation \textbf{MaxMin} ($KCOG$, $KCOGL$)}
+    \label{sec:annexe:algo_maxmin_hog}
+
+    \begin{algorithm}
+        \caption{MaxMin Selection ($KCOG$, $KCOGL$)}
+        \label{alg:hog_selection}
+        
+        \Require{Current selection $P_{sel}$, Candidate pool $Pool_{cand}$, Limit on scenarios $N$}
+        \Ensure{$P_{sel}$ updated with orthogonal scenarios from $Pool_{cand}$}
+        
+        \While{$|P_{sel}| < N$ \textbf{and} $Pool_{cand} \neq \emptyset$}{
+            $best\_max\_min \gets -1$\;
+            $best\_candidate \gets \text{null}$\;
+            
+            \For{\textbf{each} $p_c \in Pool_{cand}$ \tcp*{Calculate the distance of the sub-set}}{
+                $min\_dist \gets \infty$\;
+                
+                \For{\textbf{each} $p_s \in P_{sel}$}{
+                    $dist \gets \text{Manhattan\_Distance}(p_c, p_s)$\;
+                    \If{$dist < min\_dist$}{
+                        $min\_dist \gets dist$\;
+                    }
+                }
+                
+                \If{$min\_dist > best\_max\_min$ \tcp*{Selection of the most distant candidate}}{
+                    $best\_max\_min \gets min\_dist$\;
+                    $best\_candidate \gets p_c$\;
+                }
+            }
+            
+            $P_{sel} \gets P_{sel} \cup \{best\_candidate\}$\;
+            $Pool_{cand} \gets Pool_{cand} \setminus \{best\_candidate\}$\;
+        }
+        
+        \Return $P_{sel}$\;
+    \end{algorithm}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithme complet d'extraction ($KCOGL$)}
+    \label{sec:annexe:algo_hogl}
+
+    \begin{algorithm}
+        \caption{Extraction of $N$ Scenarios via $L_1$-Distance ($KCOGL$)}
+        \label{alg:hogl}
+        
+        \Require{Dual matrix $\pi$, Cost matrix $c$, Optimal cost $ub\_cost$, Limit on scenarios to push up $N$, Exploration limit $L$, Tolerance $\epsilon$}
+        \Ensure{Set of scenarios $P_{sel}$ (of maximum size $N$)}
+        
+        $sub\_OPT \gets \text{Calculate\_Bound}(ub\_cost, \tau)$\;
+        $P_{opt} \gets \emptyset$ \tcp*{Set of optimal scenarios}
+        $P_{cand} \gets \emptyset$ \tcp*{Set of sub-optimal scenarios}
+        $P_{sel} \gets \emptyset$\;
+        
+        \For{$i=0$ \textbf{to} $\Gamma$ \tcp*{Phase 1: Extraction of optimal scenarios}}{
+            \If{$|\pi[T][i] - ub\_cost| < \epsilon$}{
+                $\text{Extract\_Paths\_DFS}(T, i, \pi, c, P_{opt}, L, \epsilon)$\;
+            }
+        }
+        
+        \If{$P_{opt} \neq \emptyset$}{
+            $P_{sel} \gets P_{sel} \cup \{P_{opt}[0]\}$ \tcp*{Convergence guarantee}
+            $P_{opt} \gets P_{opt} \setminus \{P_{opt}[0]\}$\;
+            
+            \tcp{Spatial filtering among remaining optimal scenarios}
+            $P_{sel} \gets \text{MaxMin\_Selection}(P_{sel}, P_{opt}, N)$ \tcp*{See Algorithm \ref{alg:hog_selection}}
+        }
+    
+        \If{$|P_{sel}| < N$ \tcp*{Phase 2: Relaxed extraction if $N$ is not reached}}{
+            \For{$i = 0$ \textbf{to} $\Gamma$}{
+                \If{$\pi[T][i] \geq sub\_OPT$ \textbf{and} $|\pi[T][i] - ub\_cost| \geq \epsilon$}{
+                    $\text{Extract\_Paths\_DFS}(T, i, \pi, c, P_{cand}, L, \epsilon)$\;
+                }
+            }
+            
+            \tcp{Completion with sub-optimal scenarios}
+            $P_{sel} \gets \text{MaxMin\_Selection}(P_{sel}, P_{cand}, N)$\;
+        }
+        
+        \Return $P_{sel}$\;
+    \end{algorithm}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Algorithme d'extraction priorisé ($KCRDKL$)}
+    \label{sec:annexe:extraction_rdkl}
+
+    \begin{algorithm}
+        \caption{Extraction of $N$ Scenarios via Prioritized Random Sampling ($KCRDKL$)}
+        \label{alg:kcrdk_shuffle}
+        
+        \Require{Dual matrix $\pi$, Costs matrix $c$, Optimal cost $ub\_cost$, Limit on scenarios to push up $N$, Exploration limit $L$, Tolerance $\epsilon$}
+        \Ensure{Set of scenarios $P_{sel}$ (max size $N$)}
+        
+        $sub\_OPT \gets \text{Calculate\_Bound}(ub\_cost, \tau)$\;
+        $P_{opt} \gets \emptyset$ \tcp*{Set of optimal scenarios}
+        $P_{cand} \gets \emptyset$ \tcp*{Set of sub-optimal scenarios}
+        $P_{sel} \gets \emptyset$\;
+        
+        \For{$i=0$ \textbf{to} $\Gamma$ \tcp*{Phase 1: Extraction of optimal scenarios}}{
+            \If{$|\pi[T][i] - ub\_cost| < \epsilon$}{
+                $\text{Extract\_Paths\_DFS}(T, i, \pi, c, P_{opt}, L, \epsilon)$\;
+            }
+        }
+        
+        \If{$P_{opt} \neq \emptyset$}{
+            $P_{sel} \gets P_{sel} \cup \{P_{opt}[0]\}$ \tcp*{Convergence guarantee}
+            $P_{opt} \gets P_{opt} \setminus \{P_{opt}[0]\}$\;
+            $P_{opt} \gets \text{Shuffle}(P_{opt})$\;
+            
+            \While{$|P_{sel}| < N$ \textbf{and} $P_{opt} \neq \emptyset$ \tcp*{Priority filling using optimal values}}{
+                $\text{Transfer the first element of } P_{opt} \text{ to } P_{sel}$\;
+            }
+        }
+        
+        \If{$|P_{sel}| < N$ \tcp*{Phase 2: Relaxed extraction if $N$ is not reached}}{
+            \For{$i = 0$ \textbf{to} $\Gamma$}{
+                \If{$\pi[T][i] \geq sub\_OPT$ \textbf{and} $|\pi[T][i] - ub\_cost| \geq \epsilon$}{
+                    $\text{Extract\_Paths\_DFS}(T, i, \pi, c, P_{cand}, L, \epsilon)$\;
+                }
+            }
+            
+            $P_{cand} \gets \text{Shuffle}(P_{cand})$\;
+            
+            \While{$|P_{sel}| < N$ \textbf{and} $P_{cand} \neq \emptyset$}{
+                $\text{Transfer the first element of } P_{cand} \text{ to } P_{sel}$\;
+            }
+        }
+        
+        \Return $P_{sel}$\;
+    \end{algorithm}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Analyse comparative entre $L$ \& $N$}
+    \label{sec:annexe:exp_limitdfs}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\linewidth]{STG_report/images/exp_limitdfs.png}
+        \caption[Analyse comparative entre $N=5$ et $L$]{Analyse comparative entre $N=5$ et $L\in\mathcal{D}_L=\{200, \cdots, 900\}$}
+        \label{fig:exp_limitdfs}
+    \end{figure}
+    
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Analyse de la robustesse d'un plan de production par Monte Carlo}
+    \label{sec:annexe:montcarlo_tab}
+
+    \begin{remarque}
+        Le protocole expérimental est le même que celui de la Section \ref{sec:monte_carlo_protocole}.
+    \end{remarque}
+    
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{c | c c c c c}
+            \toprule
+            Méthode & $\widehat{EAC}$ & $\hat{\sigma}$ & CI$_{95\,\%}$  & WCS & TWC \\
+            \midrule
+            $BA$ & a & a & a & a & a \\
+            $BAE_A$ & a & a & a & a & a \\
+            $BAE_F$ & a & a & a & a & a \\
+            $BAU$ & a & a & a & a & a \\
+            $BAUD$ & a & a & a & a & a \\
+            $KC_A$ & a & a & a & a & a \\
+            $KC_F$ & a & a & a & a & a \\
+            $KCU$ & a & a & a & a & a \\
+            $KCUD$ & a & a & a & a & a \\
+            $KCOGL$ & a & a & a & a & a \\
+            $KCRDKL$ & a & a & a & a & a\\
+            \bottomrule
+        \end{tabular}
+        \caption[Analyse de la robustesse d'un plan de production par la méthode de Monte Carlo]{Analyse de la robustesse d'un plan de production par la méthode de Monte Carlo. \textit{On a : EAC pour \enquote{expected average cost} ; WCS pour \enquote{worst-case simulated} et TWC pour \enquote{theoretical worst-case}.}}
+        \label{tab:montcarlo_global}
+    \end{table}
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Résultat globaux pour $N=2$}
+    \label{sec:annexe:res_globaux_iteration}
+
+    \begin{remarque}
+        Le protocole expérimental est le même que celui de la Section \ref{sec:protocole_exp}.
+    \end{remarque}
+    
+    \begin{table}[htbp]
+        \centering
+        \begin{tabular}{c|cc|cc|cc}
+            \toprule
+            \multicolumn{1}{c|}{\multirow{2}{*}{$\Gamma$}} & \multicolumn{2}{c|}{$BA$} & \multicolumn{2}{c|}{$BAE_A$} & \multicolumn{2}{c}{$BAE_F$} \\
+            & time & iter. & time & iter. & time & iter. \\
+            \midrule
+            
+            1   & a & a & a & a & a & a \\
+            21  & a & a & a & a & a & a \\
+            41  & a & a & a & a & a & a \\
+            61  & a & a & a & a & a & a \\
+            81  & a & a & a & a & a & a \\
+            101 & a & a & a & a & a & a \\
+            
+            \midrule
+            
+            \multicolumn{1}{c|}{\multirow{2}{*}{$\Gamma$}} & \multicolumn{2}{c|}{$KC$} & \multicolumn{2}{c|}{$KCU$} & \multicolumn{2}{c}{$KCUD$} \\
+            & time & iter. & time & iter. & time & iter. \\
+            \midrule
+            
+            1   & a & a & a & a & a & a \\
+            21  & a & a & a & a & a & a \\
+            41  & a & a & a & a & a & a \\
+            61  & a & a & a & a & a & a \\
+            81  & a & a & a & a & a & a \\
+            101 & a & a & a & a & a & a \\
+            
+            \bottomrule
+        \end{tabular}
+        \caption[Extrait du temps moyen et du nombre moyen d'itérations]
+        {Extrait du temps moyen et du nombre moyen d'itérations pour
+        $\Gamma\in\{1,21,41,61,81,101\}$.
+        \textit{Les valeurs sont arrondies au millième.}}
+        \label{tb:res_globaux_iteration}
+    \end{table}
+
+    
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \section{Déroulement de l'algorithme de Benders Adverse}
+    \label{sec:annexe:hand_instance}
+
+    \begingroup
+        \let\section\subsection
+        \let\subsection\subsubsection
+        \let\subsubsection\paragraph
+        \input{STG_running_benders_hand/STG_running_hand_instance_import_repport.tex}
+    \endgroup
+
+% ======================================== ANNEXE ========================================
+
+    \clearpage
+    \selectlanguage{english}
+	\section{Reproducing Robust Instance Scheduling}
+	\label{sec:annexe:notice}
+
+    \textit{Cette annexe est en anglais pour faciliter la reproductibilité par la communauté.}
+    
+	\subsection{Launch of the Experiment}
+
+    \noindent We provide in this appendix sufficient details to reproduce the scheduling experiments. The source code is available via github at 
+    
+    \noindent \href{https://github.com/mathsfrcn/STG_1RO_LAASCNRS.git}{https://github.com/mathsfrcn/STG\_1RO\_LAASCNRS.git}. After cloning the repository\footnote{\href{http://help.github.com}{http://help.github.com}}, it will be necessary to configure the \textit{CPLEX} path in the \textit{MakeFile}\footnote{If you have followed the installation by default, the path must look like: \textit{opt/ibm/ILOG/CPLEX\_Studio222}. You can install the latest version of \textit{CPLEX} by following \href{https://www.ibm.com/academic/}{https://www.ibm.com/academic/}. We advise you to download the previous version to achieve better performance.}. You can follow the instructions below:
+
+    \begin{lstlisting}[style=terminal]
+		# Makefile
+		CPLEX_DIR=/path/to/CPLEX
+	\end{lstlisting}
+
+    \noindent You should now be ready to run \textit{benders\_kc.cpp} by following this instruction:
+	
+	\begin{lstlisting}[style=terminal]
+		$ make benders_kc
+		$ ./benders_kc
+	\end{lstlisting}
+
+    \noindent You can also modify the set of parameters directly in the \textit{main} function. We have listed the directions for use in the Table \ref{tb:an:parametres_cpp}.
+	
+	\begin{table}[H]
+	    \centering
+	    \begin{tabular}{l l}
+            \toprule
+            Parameters & Definition\\
+            \midrule
+            \textbf{Export} & \\
+            $bool: use\_graph\_export$ & Not usable for the time being\\
+            $bool: use\_results\_export$ & If you wish to export data\\
+            \textbf{Simulation parameters} & \\
+            $int: nb\_path\_to\_select$ & Max of paths to retrieve per iteration\\
+            $int: limit\_number\_path$ & $DFS$ Exploration limit\\
+            $float: eps$ & Margin of error\\
+            $int: max\_iter$ & Maximum number of iterations for each pass\\
+            $int: max\_time\_s$ & Maximum time for each pass\\
+            $float: p\_few$ & Probability of the $SelectFew$ heuristic\\
+            \bottomrule
+	    \end{tabular}
+	    \caption{Simulation parameters settings}
+	    \label{tb:an:parametres_cpp}
+	\end{table}
+	
+	\subsection{Test Different Heuristics}
+
+    \noindent You can already run numerous experiments, but if you wish to create additional tests, simply follow the instructions below. Listing \ref{lst:ajout_comparaison} illustrates the creation of a test comparing methods $A$ and $B$.
+    
+	\begin{lstlisting}[caption={Add a comparison between two methods.}, label={lst:ajout_comparaison}]
+		// Initialize the return variables
+		Benders_Result benders_sol_A_B;
+		float timeA, timeB;
+		float iterA, iterB;
+		
+		// Initialize the output file
+		ostringstream oss_A_B;
+		oss_A_B << folder_path << experience_name << "_A_B.csv";
+		ofstream output_A_B(oss_A_B.str());
+		// Add to the following variable
+		output_time_m_s << ".., time_master_A, time_subproblem_A, .." << endl;
+		
+		// Simulate the heuristic
+		A_benders_Main = heuristic();
+		B_benders_Main = heuristic();
+	
+		// Add the check to the existing condition
+		if(abs(benders_sol_ref.obj_value - benders_sol_A.obj_value) > eps){}
+		
+		// Create the analysis files
+		output_A_B	<< "A,"
+					<< Gamma << ","
+					<< tau << ","
+					<< nb_path_to_select << ","
+					<< limit_number_paths << ","
+					<< benders_sol_A.iter << ","
+					<< benders_sol_A.time << ","
+					<< benders_sol_A.time_master << ","
+					<< benders_sol_A.time_subproblem << endl;
+		output_A_B	<< "B,"..
+	
+		// Add to the existing output
+		output_time_m_s	<< Gamma << ","
+						<< ..
+						<< benders_sol_A.time_master << ","
+						<< benders_sol_A.time_subproblem << ","
+						<< ..
+		
+		// Add to the existing output
+		output_stats 	<< "A,"
+						<< Gamma << ","
+						<< tau << ","
+						<< nb_path_to_select << ","
+						<< limit_number_paths << ","
+						<< benders_sol_A.time << ","
+						<< benders_sol_A.iter << ","
+						<< ..
+		
+		// Close the document in its current state.
+		output_A_B.close();
+	\end{lstlisting}
+
+	\noindent There are two main functions for testing all the heuristics. \textit{BA\_benders\_Main} simulates the Benders Adverse method, while \textit{KC\_benders\_Main} simulates the $KC$ heuristics. To select the desired $BA$ or $KC$ heuristic, you must adjust the function call using one of the following parameters: $KC\_Method::\{KC, RDK, RDKL, Unique, UniqueDual, HOG, HOGL\}$\footnote{In this set of parameters, \enquote{$KC$} means \enquote{$BAE$}.}; $BAO\_Method::\{BAUl, BAUe, BAUD, BAN\}$.
+	
+	\subsection{Instance Generation}
+	\label{sec:annexe:instance_generation}
+    
+	\noindent Instances are generated using the following command. Once generated, the instances are placed directly into the \textit{toy\_instances} folder\footnote{You can change the folder name, but you will then need to modify the path used to read the instances in \textit{benders\_kc.cpp}.}. It contains various parameters listed in Table \ref{tb:an:parametres_ginstance}.
+	
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{l l}
+            \toprule
+            Parameters & Definitions\\
+            \midrule
+            $str: outdir$ & Discharge package\\
+            $int: nb\_instances$ & Number of instances\\
+            $int: nb\_periods$ & Number of periods\\
+            $int: nb\_items$ & Number of elements for each period\\
+            $bool: use\_periodicity$ & Use of periodicity\\
+            $bool: start\_in\_period$ & Start during peak/off-peak periods\\
+            $int: timespan\_period$ & Duration of the period\\
+            $int: demand\_prob$ & Probability of an item being scheduled\\
+            $int: read\_instance\_rd\_lb$ & Interval to bound the capacity\\
+            $int: read\_instance\_rd\_ub$ & \\
+            $int: margin\_settings$ & Order of magnitude of costs &  & \\
+            \bottomrule
+        \end{tabular}
+        \caption{Instance generation settings}
+        \label{tb:an:parametres_ginstance}
+    \end{table}
+    
+	\begin{lstlisting}[style=terminal]
+		$ python3 generate_random_instances.py
+	\end{lstlisting}
+
+	\subsection{Statistical Analysis of the Results}
+	
+	\noindent The results are located in the \textit{results} folder. Each experiment has its own timestamped folder containing the simulation's main parameters. For example, we have: \textit{result\_2026-07-30\_1701\_n=0\_l=0\_pfew=0.35\_advmargin=2\_BA\_KC.csv}, where $n$ represents the number of paths to backtrack, $l$ is the $DFS$ exploration limit, $p\_few$ is the probability of selecting an arc using the \textit{SelectFew} heuristic, and $adv\_margin$ corresponds to the margin allocated to the subproblem when using the uncertainty budget $\Gamma$; the higher this variable, the more difficult the resolution becomes. $adv\_margin=1$ means the adversary can use only $1\times\Gamma$, making the problem easier to solve. The last two elements correspond to the heuristics tested in this CSV file.
+
+	\noindent You have various Python and R scripts available to perform different analyzes. The script \textit{analyse\_benders\_stats.py} provides a clear overview of the average computation time and the average number of iterations for each simulated method. \textit{analyse\_benders\_results.py} generates several graphs, offering a more detailed visualization based on various metrics. Finally, \textit{analyse\_time\_results.R} allows you to visualize, among other things, the time spent on the master problem and the subproblem. All these scripts can be run using the following commands:
+	
+	\begin{lstlisting}[style=terminal]
+		$ cd results
+		$ python3 analyse_benders_stats.py "folder/file.csv"
+		$ python3 analyse_benders_results.py "folder/file.csv"
+		# For the R script, you would need to import the CSV.
+		$ r analyse_time_results.R
+	\end{lstlisting}
+
+% ======================================== ANNEXE ========================================
+
+	%\clearpage
+	%\thispagestyle{empty}
+	%\null
+	%\addtocounter{page}{-1}
+	
+	
+\end{document}

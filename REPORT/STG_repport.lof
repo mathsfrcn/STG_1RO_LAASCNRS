@@ -1,0 +1,21 @@
+\babel@toc {french}{}\relax 
+\contentsline {figure}{\numberline {1}{\ignorespaces Schéma de la méthode de Benders Adverse}}{5}{figure.1}%
+\contentsline {figure}{\numberline {2}{\ignorespaces Modélisation du problème primal de \textit {Lot-Sizing}}}{6}{figure.2}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Schéma générique du graphe de budget}}{7}{figure.3}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Reformulation \textit {minimax} du problème de \textit {Lot-Sizing}}}{9}{figure.4}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Schéma de fonctionnement de l'heuristique $BAUD$}}{19}{figure.5}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Définition de la métrique de distance}}{22}{figure.6}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Schéma de fonctionnement de la discrétisation \textbf {MaxMin}}}{23}{figure.7}%
+\contentsline {figure}{\numberline {8}{\ignorespaces Comparaison des temps de résolution du sous-problème et du problème maître pour $BAU_{\{l,\, e\}}$ \& $KCU_{\{l,\, e\}}$}}{28}{figure.8}%
+\contentsline {figure}{\numberline {9}{\ignorespaces Comparaison des temps de résolution du sous-problème et du problème Maître pour $BAUD$ \& $KCUD$}}{30}{figure.9}%
+\contentsline {figure}{\numberline {10}{\ignorespaces Comparaison des temps de résolution du sous-problème et du problème Maître pour $KCOGL$, $KCRDKL$ \& $KCUD$}}{31}{figure.10}%
+\contentsline {figure}{\numberline {11}{\ignorespaces Impact de $L$ sur les performances de $KCOGL$ \& $KCRDKL$}}{33}{figure.11}%
+\contentsline {figure}{\numberline {12}{\ignorespaces Comparaison des temps de résolution du sous-problème et du problème maître avec périodicité}}{34}{figure.12}%
+\contentsline {figure}{\numberline {13}{\ignorespaces Comparaison des temps de résolution des sous-problèmes et du problème Maître sans périodicité}}{36}{figure.13}%
+\contentsline {figure}{\numberline {14}{\ignorespaces Modélisation du problème primal de \textit {RAP}}}{51}{figure.14}%
+\contentsline {figure}{\numberline {15}{\ignorespaces Modélisation du problème dual de \textit {RAP}}}{52}{figure.15}%
+\contentsline {figure}{\numberline {16}{\ignorespaces Schéma du fonctionnement de l'algorithme $DFS$}}{59}{figure.16}%
+\contentsline {figure}{\numberline {17}{\ignorespaces Analyse comparative entre $N=5$ et $L$}}{63}{figure.17}%
+\contentsline {figure}{\numberline {18}{\ignorespaces Graphe de budget symbolisant l'expérience}}{67}{figure.18}%
+\contentsline {figure}{\numberline {19}{\ignorespaces Résolution de l'instance par CPLEX via la méthode de Benders Adverse}}{70}{figure.19}%
+\babel@toc {english}{}\relax 

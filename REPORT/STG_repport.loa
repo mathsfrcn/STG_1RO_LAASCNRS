@@ -1,0 +1,12 @@
+\contentsline {algocf}{\numberline {1}{\ignorespaces Adversarial Benders Method}}{8}{algocf.1}%
+\contentsline {algocf}{\numberline {2}{\ignorespaces Extended Adversarial Benders Method}}{12}{algocf.2}%
+\contentsline {algocf}{\numberline {3}{\ignorespaces Calculate Manhattan Distance ($KCOG$, $KCOGL$)}}{23}{algocf.3}%
+\contentsline {algocf}{\numberline {4}{\ignorespaces Adv\_subGraph}}{49}{algocf.4}%
+\contentsline {algocf}{\numberline {5}{\ignorespaces Proportional Initialization of Uncertainty Bounds}}{50}{algocf.5}%
+\contentsline {algocf}{\numberline {6}{\ignorespaces Greedy Extraction of the Optimal Scenario (KCU)}}{53}{algocf.6}%
+\contentsline {algocf}{\numberline {7}{\ignorespaces Extraction of the Optimal Paths (KCUD)}}{56}{algocf.7}%
+\contentsline {algocf}{\numberline {8}{\ignorespaces Configurable Reporting Function}}{57}{algocf.8}%
+\contentsline {algocf}{\numberline {9}{\ignorespaces Recursive Extraction of Scenarios ($DFS$) ($KCOG$, $KCOGL$, $KCRDK$, $KCRDKL$)}}{58}{algocf.9}%
+\contentsline {algocf}{\numberline {10}{\ignorespaces MaxMin Selection ($KCOG$, $KCOGL$)}}{60}{algocf.10}%
+\contentsline {algocf}{\numberline {11}{\ignorespaces Extraction of $N$ Scenarios via $L_1$-Distance ($KCOGL$)}}{61}{algocf.11}%
+\contentsline {algocf}{\numberline {12}{\ignorespaces Extraction of $N$ Scenarios via Prioritized Random Sampling ($KCRDKL$)}}{62}{algocf.12}%
