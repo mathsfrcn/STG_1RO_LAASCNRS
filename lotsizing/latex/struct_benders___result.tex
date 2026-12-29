@@ -1,0 +1,93 @@
+\doxysection{Benders\+\_\+\+Result Struct Reference}
+\hypertarget{struct_benders___result}{}\label{struct_benders___result}\index{Benders\_Result@{Benders\_Result}}
+
+
+Aggregated execution metrics and optimal solution returned by a Benders run.  
+
+
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+int \mbox{\hyperlink{struct_benders___result_a1b5d0694eee9a190ce9117f43df5de45}{iter}}
+\begin{DoxyCompactList}\small\item\em Total number of Benders iterations (1 = initial master + 1st subproblem) \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_benders___result_a3af3a5b4eaa668805850204e87df71ff}{time}}
+\begin{DoxyCompactList}\small\item\em Total wall-\/clock runtime (seconds) \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_benders___result_af82f0a35ce0da241d59b11c8c693540c}{time\+\_\+master}}
+\begin{DoxyCompactList}\small\item\em Cumulative CPU/wall time spent solving master MILPs (seconds) \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_benders___result_a3931673ac0625b0546613cac5b7b7b7b}{time\+\_\+subproblem}}
+\begin{DoxyCompactList}\small\item\em Cumulative wall time spent in adversarial subproblems (seconds) \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_benders___result_a6786098309ff7d1ef5f9ac25df502223}{obj\+\_\+value}}
+\begin{DoxyCompactList}\small\item\em Final robust objective value (min-\/max cost) \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_solution}{Solution}} \mbox{\hyperlink{struct_benders___result_a06d4d767c2e09ee4ee2559cc6b590d65}{final\+\_\+solution}}
+\begin{DoxyCompactList}\small\item\em Final robust production plan X\texorpdfstring{$\ast$}{*} and setup vector Y\texorpdfstring{$\ast$}{*}. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Aggregated execution metrics and optimal solution returned by a Benders run. 
+
+\doxysubsection{Member Data Documentation}
+\Hypertarget{struct_benders___result_a06d4d767c2e09ee4ee2559cc6b590d65}\label{struct_benders___result_a06d4d767c2e09ee4ee2559cc6b590d65} 
+\index{Benders\_Result@{Benders\_Result}!final\_solution@{final\_solution}}
+\index{final\_solution@{final\_solution}!Benders\_Result@{Benders\_Result}}
+\doxysubsubsection{\texorpdfstring{final\_solution}{final\_solution}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_solution}{Solution}} Benders\+\_\+\+Result\+::final\+\_\+solution}
+
+
+
+Final robust production plan X\texorpdfstring{$\ast$}{*} and setup vector Y\texorpdfstring{$\ast$}{*}. 
+
+\Hypertarget{struct_benders___result_a1b5d0694eee9a190ce9117f43df5de45}\label{struct_benders___result_a1b5d0694eee9a190ce9117f43df5de45} 
+\index{Benders\_Result@{Benders\_Result}!iter@{iter}}
+\index{iter@{iter}!Benders\_Result@{Benders\_Result}}
+\doxysubsubsection{\texorpdfstring{iter}{iter}}
+{\footnotesize\ttfamily int Benders\+\_\+\+Result\+::iter}
+
+
+
+Total number of Benders iterations (1 = initial master + 1st subproblem) 
+
+\Hypertarget{struct_benders___result_a6786098309ff7d1ef5f9ac25df502223}\label{struct_benders___result_a6786098309ff7d1ef5f9ac25df502223} 
+\index{Benders\_Result@{Benders\_Result}!obj\_value@{obj\_value}}
+\index{obj\_value@{obj\_value}!Benders\_Result@{Benders\_Result}}
+\doxysubsubsection{\texorpdfstring{obj\_value}{obj\_value}}
+{\footnotesize\ttfamily double Benders\+\_\+\+Result\+::obj\+\_\+value}
+
+
+
+Final robust objective value (min-\/max cost) 
+
+\Hypertarget{struct_benders___result_a3af3a5b4eaa668805850204e87df71ff}\label{struct_benders___result_a3af3a5b4eaa668805850204e87df71ff} 
+\index{Benders\_Result@{Benders\_Result}!time@{time}}
+\index{time@{time}!Benders\_Result@{Benders\_Result}}
+\doxysubsubsection{\texorpdfstring{time}{time}}
+{\footnotesize\ttfamily double Benders\+\_\+\+Result\+::time}
+
+
+
+Total wall-\/clock runtime (seconds) 
+
+\Hypertarget{struct_benders___result_af82f0a35ce0da241d59b11c8c693540c}\label{struct_benders___result_af82f0a35ce0da241d59b11c8c693540c} 
+\index{Benders\_Result@{Benders\_Result}!time\_master@{time\_master}}
+\index{time\_master@{time\_master}!Benders\_Result@{Benders\_Result}}
+\doxysubsubsection{\texorpdfstring{time\_master}{time\_master}}
+{\footnotesize\ttfamily double Benders\+\_\+\+Result\+::time\+\_\+master}
+
+
+
+Cumulative CPU/wall time spent solving master MILPs (seconds) 
+
+\Hypertarget{struct_benders___result_a3931673ac0625b0546613cac5b7b7b7b}\label{struct_benders___result_a3931673ac0625b0546613cac5b7b7b7b} 
+\index{Benders\_Result@{Benders\_Result}!time\_subproblem@{time\_subproblem}}
+\index{time\_subproblem@{time\_subproblem}!Benders\_Result@{Benders\_Result}}
+\doxysubsubsection{\texorpdfstring{time\_subproblem}{time\_subproblem}}
+{\footnotesize\ttfamily double Benders\+\_\+\+Result\+::time\+\_\+subproblem}
+
+
+
+Cumulative wall time spent in adversarial subproblems (seconds) 
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{benders__kc_8cpp}{benders\+\_\+kc.\+cpp}}\end{DoxyCompactItemize}

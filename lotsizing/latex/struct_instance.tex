@@ -1,0 +1,146 @@
+\doxysection{Instance Struct Reference}
+\hypertarget{struct_instance}{}\label{struct_instance}\index{Instance@{Instance}}
+
+
+Problem instance for the robust single-\/item Capacitated Lot-\/\+Sizing Problem (CLSP) under budgeted cumulative demand uncertainty (see \mbox{[}1\mbox{]}, Sec. 5.\+1; \mbox{[}3\mbox{]}).  
+
+
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+int \mbox{\hyperlink{struct_instance_ae7535312d12c9828ab1545bfdd6ef2e1}{T}}
+\begin{DoxyCompactList}\small\item\em Planning horizon length (number of time periods) \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_instance_a38586962d00d5e8f038673046dc77d78}{cI}}
+\begin{DoxyCompactList}\small\item\em Unit inventory holding cost applied to surplus \$\+I\+\_\+t\$. \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_instance_a5aac3e23411b21c1c08703e777a8c80d}{cB}}
+\begin{DoxyCompactList}\small\item\em Unit backorder / shortage penalty applied to unmet demand \$\+B\+\_\+t\$. \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_instance_af7f08dcdc57c71c1cff0eaf1d9b4eb98}{cP}}
+\begin{DoxyCompactList}\small\item\em Fixed setup cost incurred at period t whenever \$y\+\_\+t = 1\$. \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_instance_a127f7281ae5735ff658fb295fe5e26b9}{bP}}
+\begin{DoxyCompactList}\small\item\em Unit selling price applied to satisfied demand \$s\+\_\+t\$. \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_instance_a1011813899b3e321a18e413e19d9a647}{Gamma}}
+\begin{DoxyCompactList}\small\item\em Global L1 uncertainty budget (\$\texorpdfstring{$\vert$}{|}\texorpdfstring{$\vert$}{|}D -\/ D\+\_\+hat\texorpdfstring{$\vert$}{|}\texorpdfstring{$\vert$}{|}\+\_\+1 \texorpdfstring{$<$}{<}= \textbackslash{}\+Gamma\$) \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_instance_a2bf109dcf11e985ca2a765e7ccefb8f3}{deltat}}
+\begin{DoxyCompactList}\small\item\em Maximum cumulative demand deviation \$\textbackslash{}\+Delta\+\_\+t \texorpdfstring{$>$}{>}= 0\$ at each period (size T) \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_instance_a05cea83599598152eaf7c073341f3a64}{Dt}}
+\begin{DoxyCompactList}\small\item\em Nominal cumulative demand \$\+D\+\_\+hat\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t d\+\_\+hat\+\_\+k\$ (size T) \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_instance_adfa78231b645de82272aedb4f6368005}{dt}}
+\begin{DoxyCompactList}\small\item\em Nominal marginal demand d\+\_\+hat\+\_\+t per period (size T) \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_instance_ab09e0daffc284324e16207d3f9f8e1d0}{X}}
+\begin{DoxyCompactList}\small\item\em Cumulative production capacity upper bounds X\+\_\+bar\+\_\+t (size T) \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Problem instance for the robust single-\/item Capacitated Lot-\/\+Sizing Problem (CLSP) under budgeted cumulative demand uncertainty (see \mbox{[}1\mbox{]}, Sec. 5.\+1; \mbox{[}3\mbox{]}). 
+
+\begin{DoxyNote}{Note}
+In C++, time periods t in \{1, ..., T\} are 0-\/indexed as indices \mbox{[}0 .. T-\/1\mbox{]}. All cost parameters are stationary (independent of the time period t). 
+\end{DoxyNote}
+
+
+\doxysubsection{Member Data Documentation}
+\Hypertarget{struct_instance_a127f7281ae5735ff658fb295fe5e26b9}\label{struct_instance_a127f7281ae5735ff658fb295fe5e26b9} 
+\index{Instance@{Instance}!bP@{bP}}
+\index{bP@{bP}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{bP}{bP}}
+{\footnotesize\ttfamily int Instance\+::bP}
+
+
+
+Unit selling price applied to satisfied demand \$s\+\_\+t\$. 
+
+\Hypertarget{struct_instance_a5aac3e23411b21c1c08703e777a8c80d}\label{struct_instance_a5aac3e23411b21c1c08703e777a8c80d} 
+\index{Instance@{Instance}!cB@{cB}}
+\index{cB@{cB}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{cB}{cB}}
+{\footnotesize\ttfamily int Instance\+::cB}
+
+
+
+Unit backorder / shortage penalty applied to unmet demand \$\+B\+\_\+t\$. 
+
+\Hypertarget{struct_instance_a38586962d00d5e8f038673046dc77d78}\label{struct_instance_a38586962d00d5e8f038673046dc77d78} 
+\index{Instance@{Instance}!cI@{cI}}
+\index{cI@{cI}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{cI}{cI}}
+{\footnotesize\ttfamily int Instance\+::cI}
+
+
+
+Unit inventory holding cost applied to surplus \$\+I\+\_\+t\$. 
+
+\Hypertarget{struct_instance_af7f08dcdc57c71c1cff0eaf1d9b4eb98}\label{struct_instance_af7f08dcdc57c71c1cff0eaf1d9b4eb98} 
+\index{Instance@{Instance}!cP@{cP}}
+\index{cP@{cP}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{cP}{cP}}
+{\footnotesize\ttfamily int Instance\+::cP}
+
+
+
+Fixed setup cost incurred at period t whenever \$y\+\_\+t = 1\$. 
+
+\Hypertarget{struct_instance_a2bf109dcf11e985ca2a765e7ccefb8f3}\label{struct_instance_a2bf109dcf11e985ca2a765e7ccefb8f3} 
+\index{Instance@{Instance}!deltat@{deltat}}
+\index{deltat@{deltat}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{deltat}{deltat}}
+{\footnotesize\ttfamily vector$<$double$>$ Instance\+::deltat}
+
+
+
+Maximum cumulative demand deviation \$\textbackslash{}\+Delta\+\_\+t \texorpdfstring{$>$}{>}= 0\$ at each period (size T) 
+
+\Hypertarget{struct_instance_a05cea83599598152eaf7c073341f3a64}\label{struct_instance_a05cea83599598152eaf7c073341f3a64} 
+\index{Instance@{Instance}!Dt@{Dt}}
+\index{Dt@{Dt}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{Dt}{Dt}}
+{\footnotesize\ttfamily vector$<$double$>$ Instance\+::\+Dt}
+
+
+
+Nominal cumulative demand \$\+D\+\_\+hat\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t d\+\_\+hat\+\_\+k\$ (size T) 
+
+\Hypertarget{struct_instance_adfa78231b645de82272aedb4f6368005}\label{struct_instance_adfa78231b645de82272aedb4f6368005} 
+\index{Instance@{Instance}!dt@{dt}}
+\index{dt@{dt}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{dt}{dt}}
+{\footnotesize\ttfamily vector$<$double$>$ Instance\+::dt}
+
+
+
+Nominal marginal demand d\+\_\+hat\+\_\+t per period (size T) 
+
+\Hypertarget{struct_instance_a1011813899b3e321a18e413e19d9a647}\label{struct_instance_a1011813899b3e321a18e413e19d9a647} 
+\index{Instance@{Instance}!Gamma@{Gamma}}
+\index{Gamma@{Gamma}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{Gamma}{Gamma}}
+{\footnotesize\ttfamily int Instance\+::\+Gamma}
+
+
+
+Global L1 uncertainty budget (\$\texorpdfstring{$\vert$}{|}\texorpdfstring{$\vert$}{|}D -\/ D\+\_\+hat\texorpdfstring{$\vert$}{|}\texorpdfstring{$\vert$}{|}\+\_\+1 \texorpdfstring{$<$}{<}= \textbackslash{}\+Gamma\$) 
+
+\Hypertarget{struct_instance_ae7535312d12c9828ab1545bfdd6ef2e1}\label{struct_instance_ae7535312d12c9828ab1545bfdd6ef2e1} 
+\index{Instance@{Instance}!T@{T}}
+\index{T@{T}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{T}{T}}
+{\footnotesize\ttfamily int Instance\+::T}
+
+
+
+Planning horizon length (number of time periods) 
+
+\Hypertarget{struct_instance_ab09e0daffc284324e16207d3f9f8e1d0}\label{struct_instance_ab09e0daffc284324e16207d3f9f8e1d0} 
+\index{Instance@{Instance}!X@{X}}
+\index{X@{X}!Instance@{Instance}}
+\doxysubsubsection{\texorpdfstring{X}{X}}
+{\footnotesize\ttfamily vector$<$double$>$ Instance\+::X}
+
+
+
+Cumulative production capacity upper bounds X\+\_\+bar\+\_\+t (size T) 
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{benders__kc_8cpp}{benders\+\_\+kc.\+cpp}}\end{DoxyCompactItemize}

@@ -1,0 +1,242 @@
+\doxysection{generate\+\_\+random\+\_\+instances Namespace Reference}
+\hypertarget{namespacegenerate__random__instances}{}\label{namespacegenerate__random__instances}\index{generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{namespacegenerate__random__instances_a381a8ab0fdf849fea3cea4a32f1c7657}{generate\+\_\+random\+\_\+instance}} (str file\+\_\+path, int \mbox{\hyperlink{namespacegenerate__random__instances_a0c22f26afb84db486b0e19fe12618093}{nb\+\_\+periods}}, int \mbox{\hyperlink{namespacegenerate__random__instances_a21426d5e4da4ca30609d524acdda6ec8}{nb\+\_\+items}}, int \mbox{\hyperlink{namespacegenerate__random__instances_ad4ea38ac504f819768c21d940f1d8b05}{margin\+\_\+settings}}, float \mbox{\hyperlink{namespacegenerate__random__instances_ada2d548246df254319ab4334c1ffdc8e}{demand\+\_\+prob}}, bool \mbox{\hyperlink{namespacegenerate__random__instances_a987e8b3fd042be8c81d9a231ac0b6c49}{use\+\_\+periodicity}}, bool \mbox{\hyperlink{namespacegenerate__random__instances_ab5a99388cbae73fa230c155703309c39}{start\+\_\+in\+\_\+period}}, int \mbox{\hyperlink{namespacegenerate__random__instances_a03d0951c39a7f97ca8b97dd1fdae40a4}{timespan\+\_\+period}}, float \mbox{\hyperlink{namespacegenerate__random__instances_abfa5c7c5fcad41d772e71387eb389703}{read\+\_\+instance\+\_\+rd\+\_\+lb}}, float \mbox{\hyperlink{namespacegenerate__random__instances_a2bf1efe85851fbcb64d31a4256d53a3c}{read\+\_\+instance\+\_\+rd\+\_\+ub}})
+\item 
+\mbox{\hyperlink{namespacegenerate__random__instances_ab56845074b40978724d8048508c7f6a5}{main}} (str \mbox{\hyperlink{namespacegenerate__random__instances_ae20d6b7b10256e928e942d94b038eb52}{outdir}}, int \mbox{\hyperlink{namespacegenerate__random__instances_a8a9310c9287a4a87f51d8eef5672838e}{nb\+\_\+instances}}, int \mbox{\hyperlink{namespacegenerate__random__instances_a0c22f26afb84db486b0e19fe12618093}{nb\+\_\+periods}}, int \mbox{\hyperlink{namespacegenerate__random__instances_a21426d5e4da4ca30609d524acdda6ec8}{nb\+\_\+items}}, int \mbox{\hyperlink{namespacegenerate__random__instances_ad4ea38ac504f819768c21d940f1d8b05}{margin\+\_\+settings}}, float \mbox{\hyperlink{namespacegenerate__random__instances_ada2d548246df254319ab4334c1ffdc8e}{demand\+\_\+prob}}, bool \mbox{\hyperlink{namespacegenerate__random__instances_a987e8b3fd042be8c81d9a231ac0b6c49}{use\+\_\+periodicity}}, bool \mbox{\hyperlink{namespacegenerate__random__instances_ab5a99388cbae73fa230c155703309c39}{start\+\_\+in\+\_\+period}}, int \mbox{\hyperlink{namespacegenerate__random__instances_a03d0951c39a7f97ca8b97dd1fdae40a4}{timespan\+\_\+period}}, float \mbox{\hyperlink{namespacegenerate__random__instances_abfa5c7c5fcad41d772e71387eb389703}{read\+\_\+instance\+\_\+rd\+\_\+lb}}, float \mbox{\hyperlink{namespacegenerate__random__instances_a2bf1efe85851fbcb64d31a4256d53a3c}{read\+\_\+instance\+\_\+rd\+\_\+ub}})
+\end{DoxyCompactItemize}
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+str \mbox{\hyperlink{namespacegenerate__random__instances_ae20d6b7b10256e928e942d94b038eb52}{outdir}} = "{}toy\+\_\+instances"{}
+\item 
+bool \mbox{\hyperlink{namespacegenerate__random__instances_a987e8b3fd042be8c81d9a231ac0b6c49}{use\+\_\+periodicity}} = True
+\item 
+bool \mbox{\hyperlink{namespacegenerate__random__instances_ab5a99388cbae73fa230c155703309c39}{start\+\_\+in\+\_\+period}} = True
+\item 
+int \mbox{\hyperlink{namespacegenerate__random__instances_a03d0951c39a7f97ca8b97dd1fdae40a4}{timespan\+\_\+period}} = 13
+\item 
+int \mbox{\hyperlink{namespacegenerate__random__instances_a8a9310c9287a4a87f51d8eef5672838e}{nb\+\_\+instances}} = 15
+\item 
+int \mbox{\hyperlink{namespacegenerate__random__instances_a0c22f26afb84db486b0e19fe12618093}{nb\+\_\+periods}} = 52
+\item 
+int \mbox{\hyperlink{namespacegenerate__random__instances_a21426d5e4da4ca30609d524acdda6ec8}{nb\+\_\+items}} = 30
+\item 
+int \mbox{\hyperlink{namespacegenerate__random__instances_ad4ea38ac504f819768c21d940f1d8b05}{margin\+\_\+settings}} = 10
+\item 
+float \mbox{\hyperlink{namespacegenerate__random__instances_ada2d548246df254319ab4334c1ffdc8e}{demand\+\_\+prob}} = 0.\+7
+\item 
+float \mbox{\hyperlink{namespacegenerate__random__instances_abfa5c7c5fcad41d772e71387eb389703}{read\+\_\+instance\+\_\+rd\+\_\+lb}} = 0.\+4
+\item 
+float \mbox{\hyperlink{namespacegenerate__random__instances_a2bf1efe85851fbcb64d31a4256d53a3c}{read\+\_\+instance\+\_\+rd\+\_\+ub}} = 0.\+8
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+\begin{DoxyVerb}=====================================================================================
+@file        generate_random_instances.py
+@version     2.0.0
+@date        October 2026
+
+@author      Mathis FRANCINE-HABAS <mathis.francine-habas@alumni.enac.fr>
+@affiliation LAAS-CNRS (ROC Team) / IRIT-CNRS (ADRIA Team) / ANITI (HEROIC Team) /
+             University of Toulouse - Toulouse, France
+
+@brief       Synthetic instance generator for the robust single-item Capacitated
+             Lot-Sizing Problem (CLSP) under budgeted cumulative demand uncertainty.
+
+@details     Generates text-formatted benchmark instances compatible with
+             `read_instance_py()` in `benders_kc.cpp`. Each instance models an
+             aggregated multi-product demand profile over T planning periods
+             (optionally with periodic peak/off-peak seasonality), stationary cost
+             parameters (cI, cB, cP, bP), cumulative production capacity bounds X_bar_t,
+             and pre-computed local uncertainty deviations Delta_t satisfying the
+             non-overlapping interval condition:
+                 D_hat_t + Delta_t <= D_hat_{t+1} - Delta_{t+1}   (forall t < T),
+             which guarantees cumulative demand monotonicity (D_t <= D_{t+1}) for
+             every path in the adversarial budget graph G = (V, A) [1, 2, 3].
+
+@references  [1] T. Portoleau, "Représentations discrètes pour l'ordonnancement et la
+                 planification robustes", PhD thesis, LAAS-CNRS, June 2022 (Ch. 5).
+             [2] T. Portoleau, R. Guillaume, and C. Artigues, "Une variante de la
+                 méthode de Benders adverse pour le problème de lot-sizing robuste
+                 avec budget d'incertitude", ROADEF 2022, INSA Lyon, Feb. 2022.
+             [3] R. Guillaume, A. Kasperski, and P. Zieliński, "Production planning
+                 under demand uncertainty: a budgeted uncertainty approach",
+                 Operations Research Proceedings 2019, Springer, pp. 431–437, 2020.
+             [4] M. Francine-Habas, "Amélioration des méthodes de Benders pour un
+                 problème de planification robuste sous incertitude", Research report,
+                 LAAS-CNRS / IRIT-CNRS / ANITI, University of Toulouse, 2026.
+
+Output File Format
+------------------
+Line 1              : T (number of planning periods)
+Line 2              : nb_items (number of product references, aggregated in C++)
+Lines 3 .. 2+M      : Marginal demand matrix (M x T, space-separated integers)
+Line 3+M            : Stationary costs: cI cB cP bP (space-separated integers)
+Line 4+M            : Cumulative capacity upper bounds X_bar_1 ... X_bar_T
+Line 5+M            : Local uncertainty bounds Delta_1 ... Delta_T (independent of Gamma)
+=====================================================================================
+\end{DoxyVerb}
+ 
+
+\doxysubsection{Function Documentation}
+\Hypertarget{namespacegenerate__random__instances_a381a8ab0fdf849fea3cea4a32f1c7657}\label{namespacegenerate__random__instances_a381a8ab0fdf849fea3cea4a32f1c7657} 
+\index{generate\_random\_instances@{generate\_random\_instances}!generate\_random\_instance@{generate\_random\_instance}}
+\index{generate\_random\_instance@{generate\_random\_instance}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{generate\_random\_instance()}{generate\_random\_instance()}}
+{\footnotesize\ttfamily generate\+\_\+random\+\_\+instances.\+generate\+\_\+random\+\_\+instance (\begin{DoxyParamCaption}\item[{str}]{file\+\_\+path,  }\item[{int}]{nb\+\_\+periods,  }\item[{int}]{nb\+\_\+items,  }\item[{int}]{margin\+\_\+settings,  }\item[{float}]{demand\+\_\+prob,  }\item[{bool}]{use\+\_\+periodicity,  }\item[{bool}]{start\+\_\+in\+\_\+period,  }\item[{int}]{timespan\+\_\+period,  }\item[{float}]{read\+\_\+instance\+\_\+rd\+\_\+lb,  }\item[{float}]{read\+\_\+instance\+\_\+rd\+\_\+ub }\end{DoxyParamCaption})}
+
+\begin{DoxyVerb}Generate and serialize a single synthetic robust CLSP instance.
+
+The instance is constructed in four stages:
+  1. **Multi-product marginal demand**: For each reference i in {1, ..., nb_items}
+     and period p in {1, ..., T}, draws a Bernoulli activation (with probability
+     `demand_prob` in peak quarters and `1 - demand_prob` in off-peak quarters when
+     `use_periodicity=True`) plus uniform integer noise in {0, 1}. Products are
+     aggregated into a single-item demand profile d_t = sum_i d_{i, t}, D_t = cumsum(d_t).
+  2. **Stationary cost parameters**: Draws the reference holding cost
+     cI ~ U(1, 10) + margin_settings (truncated to int), and draws backorder penalty cB,
+     fixed setup cost cP, and unit selling price bP independently in [cI/2, 3*cI/2]
+     (following the relative cost scaling of Portoleau et al. [2]).
+  3. **Cumulative capacity bounds**: For each period t, draws X_bar_t uniformly in
+     [int(ub * D_hat_t), int(ub * D_hat_t) + int(lb * D_hat_t)] (e.g., [0.8 D_hat_t, 1.2 D_hat_t]
+     for lb=0.4, ub=0.8).
+  4. **Non-overlapping uncertainty bounds Delta_t**: Draws integer Delta_t uniformly in
+     [0, max_delta_t] where max_delta_t = floor(min(d_hat_t, d_hat_{t+1}) / 2) for interior
+     periods. Because Delta_t + Delta_{t+1} <= d_hat_{t+1} = D_hat_{t+1} - D_hat_t, the
+     cumulative intervals [D_hat_t - Delta_t, D_hat_t + Delta_t] are guaranteed pairwise
+     non-overlapping, ensuring D_t <= D_{t+1} for every path in the budget graph [2, 3].
+
+Parameters
+----------
+file_path : str
+    Destination path of the generated instance text file.
+nb_periods : int
+    Planning horizon length T (e.g., 52 weeks).
+nb_items : int
+    Number of distinct product references aggregated into the single-item problem.
+margin_settings : int
+    Baseline offset added to the holding cost cI (sets the cost order of magnitude).
+demand_prob : float
+    Bernoulli demand probability in (0, 1] during active/peak periods.
+use_periodicity : bool
+    If True, alternates peak (`demand_prob`) and off-peak (`1 - demand_prob`) regimes
+    every `timespan_period` periods.
+start_in_period : bool
+    If True (and `use_periodicity=True`), starts the horizon in a peak period;
+    otherwise starts in an off-peak period.
+timespan_period : int
+    Duration (in periods) of each seasonal half-cycle (e.g., 13 weeks = 1 quarter).
+read_instance_rd_lb : float
+    Relative width factor A/D_hat_t for the cumulative capacity sampling interval.
+read_instance_rd_ub : float
+    Relative lower-bound factor B/D_hat_t for the cumulative capacity sampling interval.
+\end{DoxyVerb}
+ \Hypertarget{namespacegenerate__random__instances_ab56845074b40978724d8048508c7f6a5}\label{namespacegenerate__random__instances_ab56845074b40978724d8048508c7f6a5} 
+\index{generate\_random\_instances@{generate\_random\_instances}!main@{main}}
+\index{main@{main}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{main()}{main()}}
+{\footnotesize\ttfamily generate\+\_\+random\+\_\+instances.\+main (\begin{DoxyParamCaption}\item[{str}]{outdir,  }\item[{int}]{nb\+\_\+instances,  }\item[{int}]{nb\+\_\+periods,  }\item[{int}]{nb\+\_\+items,  }\item[{int}]{margin\+\_\+settings,  }\item[{float}]{demand\+\_\+prob,  }\item[{bool}]{use\+\_\+periodicity,  }\item[{bool}]{start\+\_\+in\+\_\+period,  }\item[{int}]{timespan\+\_\+period,  }\item[{float}]{read\+\_\+instance\+\_\+rd\+\_\+lb,  }\item[{float}]{read\+\_\+instance\+\_\+rd\+\_\+ub }\end{DoxyParamCaption})}
+
+\begin{DoxyVerb}Validate configuration, clean `outdir`, and generate a batch of synthetic instances.
+
+Removes any pre-existing files directly inside `outdir` before writing
+`toy_instance_1.txt` through `toy_instance_{nb_instances}.txt`.
+
+Parameters
+----------
+outdir : str
+    Target directory where generated `.txt` instance files are written.
+nb_instances : int
+    Number of independent instances to generate (> 0).
+nb_periods : int
+    Planning horizon length T (> 0).
+nb_items : int
+    Number of product references per instance (> 0).
+margin_settings : int
+    Holding cost baseline offset (> 0).
+demand_prob : float
+    Peak-period Bernoulli demand probability in (0, 1].
+use_periodicity : bool
+    Enable/disable seasonal demand periodicity.
+start_in_period : bool
+    Start in peak (True) or off-peak (False) season.
+timespan_period : int
+    Seasonal cycle half-length, strictly between 0 and `nb_periods`.
+read_instance_rd_lb : float
+    Capacity interval width ratio (must satisfy 0 < lb < ub < 1).
+read_instance_rd_ub : float
+    Capacity interval lower-bound ratio (must satisfy 0 < lb < ub < 1).
+\end{DoxyVerb}
+ 
+
+\doxysubsection{Variable Documentation}
+\Hypertarget{namespacegenerate__random__instances_ada2d548246df254319ab4334c1ffdc8e}\label{namespacegenerate__random__instances_ada2d548246df254319ab4334c1ffdc8e} 
+\index{generate\_random\_instances@{generate\_random\_instances}!demand\_prob@{demand\_prob}}
+\index{demand\_prob@{demand\_prob}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{demand\_prob}{demand\_prob}}
+{\footnotesize\ttfamily float generate\+\_\+random\+\_\+instances.\+demand\+\_\+prob = 0.\+7}
+
+\Hypertarget{namespacegenerate__random__instances_ad4ea38ac504f819768c21d940f1d8b05}\label{namespacegenerate__random__instances_ad4ea38ac504f819768c21d940f1d8b05} 
+\index{generate\_random\_instances@{generate\_random\_instances}!margin\_settings@{margin\_settings}}
+\index{margin\_settings@{margin\_settings}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{margin\_settings}{margin\_settings}}
+{\footnotesize\ttfamily int generate\+\_\+random\+\_\+instances.\+margin\+\_\+settings = 10}
+
+\Hypertarget{namespacegenerate__random__instances_a8a9310c9287a4a87f51d8eef5672838e}\label{namespacegenerate__random__instances_a8a9310c9287a4a87f51d8eef5672838e} 
+\index{generate\_random\_instances@{generate\_random\_instances}!nb\_instances@{nb\_instances}}
+\index{nb\_instances@{nb\_instances}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{nb\_instances}{nb\_instances}}
+{\footnotesize\ttfamily int generate\+\_\+random\+\_\+instances.\+nb\+\_\+instances = 15}
+
+\Hypertarget{namespacegenerate__random__instances_a21426d5e4da4ca30609d524acdda6ec8}\label{namespacegenerate__random__instances_a21426d5e4da4ca30609d524acdda6ec8} 
+\index{generate\_random\_instances@{generate\_random\_instances}!nb\_items@{nb\_items}}
+\index{nb\_items@{nb\_items}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{nb\_items}{nb\_items}}
+{\footnotesize\ttfamily int generate\+\_\+random\+\_\+instances.\+nb\+\_\+items = 30}
+
+\Hypertarget{namespacegenerate__random__instances_a0c22f26afb84db486b0e19fe12618093}\label{namespacegenerate__random__instances_a0c22f26afb84db486b0e19fe12618093} 
+\index{generate\_random\_instances@{generate\_random\_instances}!nb\_periods@{nb\_periods}}
+\index{nb\_periods@{nb\_periods}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{nb\_periods}{nb\_periods}}
+{\footnotesize\ttfamily int generate\+\_\+random\+\_\+instances.\+nb\+\_\+periods = 52}
+
+\Hypertarget{namespacegenerate__random__instances_ae20d6b7b10256e928e942d94b038eb52}\label{namespacegenerate__random__instances_ae20d6b7b10256e928e942d94b038eb52} 
+\index{generate\_random\_instances@{generate\_random\_instances}!outdir@{outdir}}
+\index{outdir@{outdir}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{outdir}{outdir}}
+{\footnotesize\ttfamily str generate\+\_\+random\+\_\+instances.\+outdir = "{}toy\+\_\+instances"{}}
+
+\Hypertarget{namespacegenerate__random__instances_abfa5c7c5fcad41d772e71387eb389703}\label{namespacegenerate__random__instances_abfa5c7c5fcad41d772e71387eb389703} 
+\index{generate\_random\_instances@{generate\_random\_instances}!read\_instance\_rd\_lb@{read\_instance\_rd\_lb}}
+\index{read\_instance\_rd\_lb@{read\_instance\_rd\_lb}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{read\_instance\_rd\_lb}{read\_instance\_rd\_lb}}
+{\footnotesize\ttfamily float generate\+\_\+random\+\_\+instances.\+read\+\_\+instance\+\_\+rd\+\_\+lb = 0.\+4}
+
+\Hypertarget{namespacegenerate__random__instances_a2bf1efe85851fbcb64d31a4256d53a3c}\label{namespacegenerate__random__instances_a2bf1efe85851fbcb64d31a4256d53a3c} 
+\index{generate\_random\_instances@{generate\_random\_instances}!read\_instance\_rd\_ub@{read\_instance\_rd\_ub}}
+\index{read\_instance\_rd\_ub@{read\_instance\_rd\_ub}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{read\_instance\_rd\_ub}{read\_instance\_rd\_ub}}
+{\footnotesize\ttfamily float generate\+\_\+random\+\_\+instances.\+read\+\_\+instance\+\_\+rd\+\_\+ub = 0.\+8}
+
+\Hypertarget{namespacegenerate__random__instances_ab5a99388cbae73fa230c155703309c39}\label{namespacegenerate__random__instances_ab5a99388cbae73fa230c155703309c39} 
+\index{generate\_random\_instances@{generate\_random\_instances}!start\_in\_period@{start\_in\_period}}
+\index{start\_in\_period@{start\_in\_period}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{start\_in\_period}{start\_in\_period}}
+{\footnotesize\ttfamily bool generate\+\_\+random\+\_\+instances.\+start\+\_\+in\+\_\+period = True}
+
+\Hypertarget{namespacegenerate__random__instances_a03d0951c39a7f97ca8b97dd1fdae40a4}\label{namespacegenerate__random__instances_a03d0951c39a7f97ca8b97dd1fdae40a4} 
+\index{generate\_random\_instances@{generate\_random\_instances}!timespan\_period@{timespan\_period}}
+\index{timespan\_period@{timespan\_period}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{timespan\_period}{timespan\_period}}
+{\footnotesize\ttfamily int generate\+\_\+random\+\_\+instances.\+timespan\+\_\+period = 13}
+
+\Hypertarget{namespacegenerate__random__instances_a987e8b3fd042be8c81d9a231ac0b6c49}\label{namespacegenerate__random__instances_a987e8b3fd042be8c81d9a231ac0b6c49} 
+\index{generate\_random\_instances@{generate\_random\_instances}!use\_periodicity@{use\_periodicity}}
+\index{use\_periodicity@{use\_periodicity}!generate\_random\_instances@{generate\_random\_instances}}
+\doxysubsubsection{\texorpdfstring{use\_periodicity}{use\_periodicity}}
+{\footnotesize\ttfamily bool generate\+\_\+random\+\_\+instances.\+use\+\_\+periodicity = True}
+

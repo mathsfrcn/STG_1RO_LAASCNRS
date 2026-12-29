@@ -1,0 +1,1528 @@
+\doxysection{benders\+\_\+kc.\+cpp File Reference}
+\hypertarget{benders__kc_8cpp}{}\label{benders__kc_8cpp}\index{benders\_kc.cpp@{benders\_kc.cpp}}
+
+
+Robust resolution of the Capacitated Lot-\/\+Sizing Problem (CLSP) under budgeted cumulative demand uncertainty via Adversarial Benders (BA) and Extended Adversarial Benders / Knowledge Compilation (BAE / KC).  
+
+
+{\ttfamily \#include $<$cstddef$>$}\newline
+{\ttfamily \#include $<$ilcplex/ilocplex.\+h$>$}\newline
+{\ttfamily \#include $<$vector$>$}\newline
+{\ttfamily \#include $<$string$>$}\newline
+{\ttfamily \#include $<$bits/stdc++.\+h$>$}\newline
+{\ttfamily \#include $<$ctime$>$}\newline
+{\ttfamily \#include $<$algorithm$>$}\newline
+{\ttfamily \#include $<$stdlib.\+h$>$}\newline
+{\ttfamily \#include $<$cstdlib$>$}\newline
+{\ttfamily \#include $<$iomanip$>$}\newline
+{\ttfamily \#include $<$dirent.\+h$>$}\newline
+{\ttfamily \#include $<$cmath$>$}\newline
+{\ttfamily \#include $<$sys/types.\+h$>$}\newline
+{\ttfamily \#include $<$thread$>$}\newline
+{\ttfamily \#include $<$random$>$}\newline
+{\ttfamily \#include $<$fstream$>$}\newline
+{\ttfamily \#include $<$sstream$>$}\newline
+{\ttfamily \#include $<$iostream$>$}\newline
+{\ttfamily \#include $<$filesystem$>$}\newline
+{\ttfamily \#include $<$queue$>$}\newline
+{\ttfamily \#include $<$numeric$>$}\newline
+{\ttfamily \#include $<$functional$>$}\newline
+\doxysubsubsection*{Classes}
+\begin{DoxyCompactItemize}
+\item 
+struct \mbox{\hyperlink{struct_instance}{Instance}}
+\begin{DoxyCompactList}\small\item\em Problem instance for the robust single-\/item Capacitated Lot-\/\+Sizing Problem (CLSP) under budgeted cumulative demand uncertainty (see \mbox{[}1\mbox{]}, Sec. 5.\+1; \mbox{[}3\mbox{]}). \end{DoxyCompactList}\item 
+struct \mbox{\hyperlink{struct_solution}{Solution}}
+\begin{DoxyCompactList}\small\item\em Production plan returned by a Benders master problem (BA or KC). \end{DoxyCompactList}\item 
+struct \mbox{\hyperlink{struct_instance___a_d_v}{Instance\+\_\+\+ADV}}
+\begin{DoxyCompactList}\small\item\em Input structure for the adversarial subproblem (Adv) for a fixed production plan. \end{DoxyCompactList}\item 
+struct \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}}
+\begin{DoxyCompactList}\small\item\em Output structure of a standard adversarial subproblem (Adv) returning an explicit scenario. \end{DoxyCompactList}\item 
+struct \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}}
+\begin{DoxyCompactList}\small\item\em Aggregated execution metrics and optimal solution returned by a Benders run. \end{DoxyCompactList}\item 
+struct \mbox{\hyperlink{struct_arc___decision}{Arc\+\_\+\+Decision}}
+\begin{DoxyCompactList}\small\item\em Directed arc decision (\$v\+\_\+\{t-\/1, i\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{t, j\}\$) in the layered budget graph \$G = (V, A)\$. \end{DoxyCompactList}\item 
+struct \mbox{\hyperlink{struct_monte_carlo___result}{Monte\+Carlo\+\_\+\+Result}}
+\begin{DoxyCompactList}\small\item\em Statistical summary produced by Monte Carlo robustness validation (see \mbox{[}5\mbox{]}, Sec. 6.\+4). \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Typedefs}
+\begin{DoxyCompactItemize}
+\item 
+typedef vector$<$ \mbox{\hyperlink{struct_arc___decision}{Arc\+\_\+\+Decision}} $>$ \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}}
+\begin{DoxyCompactList}\small\item\em A full scenario path from source \$v\+\_\+0\$ to layer T, ordered chronologically from \$t = 1\$ to T. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Enumerations}
+\begin{DoxyCompactItemize}
+\item 
+enum class \mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437f}{BAO\+\_\+\+Method}} \{ \mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa2afd8c22a45bc323d49ba2a435f4c4c5}{BAN}}
+, \mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa90db87c3d089f033be011210989decb1}{BAU\+\_\+late}}
+, \mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437faadd7e444855c3b6d2cde990922ff6d8c}{BAU\+\_\+early}}
+, \mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa8c98345b947d7ffead85652971f384e5}{BAUD}}
+ \}
+\begin{DoxyCompactList}\small\item\em Scenario extraction strategies for standard (non-\/factorized) Adversarial Benders (BAO). \end{DoxyCompactList}\item 
+enum class \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99b}{KC\+\_\+\+Method}} \{ \newline
+\mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba7a23d93b4f1799cd39c11648b52f601a}{KC}}
+, \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99bae9be4ca17bf54edd15182c1f2b17e42d}{KCRDK}}
+, \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba574b544112db88aa68ec95f5353a8fd2}{KCRDKL}}
+, \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba1eff37414bdca670a1e2e92a8add26c5}{KCU\+\_\+late}}
+, \newline
+\mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99baa324d47d685ea856dbe12e9a08b1806f}{KCU\+\_\+early}}
+, \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba40669a7a511213f51cbcf7ffa7bbf68f}{KCUD}}
+, \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99bae1b265e6b87a532ccdb08b991c40c7f0}{KCOG}}
+, \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99baac3ee6965017938e93db8461104a186e}{KCOGL}}
+ \}
+\begin{DoxyCompactList}\small\item\em Subgraph extraction strategies for Extended Adversarial Benders / Knowledge Compilation (BAE / KC). \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+int \mbox{\hyperlink{benders__kc_8cpp_adb33a6048610ac68f52023a1728f14ea}{calculate\+\_\+\+L1\+\_\+distance}} (const \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} \&pathA, const \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} \&pathB)
+\begin{DoxyCompactList}\small\item\em Computes the Manhattan (L1) distance between two scenario paths in budget-\/consumption space. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{benders__kc_8cpp_a94c2643db46c721e2f90f9dcc0c66877}{extract\+\_\+paths\+\_\+dfs}} (int t, int j, const vector$<$ vector$<$ double $>$ $>$ \&pi\+\_\+value, const vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ \&costs, const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} \&current\+\_\+path, vector$<$ \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} $>$ \&all\+\_\+paths, int limit\+\_\+number\+\_\+paths, double eps)
+\begin{DoxyCompactList}\small\item\em Recursive Depth-\/\+First Search (DFS) backtracking to extract Bellman-\/optimal paths ending at a given terminal state \$(t, j)\$ in the budget graph DAG. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{benders__kc_8cpp_a2b4e2ff2f86bd970fe12e617fd2e79fa}{export\+\_\+budget\+\_\+graph\+\_\+json}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, const vector$<$ vector$<$ double $>$ $>$ \&pi\+\_\+value, const vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ \&costs, const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&arcbool)
+\begin{DoxyCompactList}\small\item\em Exports the complete budget graph G = (V, A) and highlighted partial subgraph G\textquotesingle{}\textquotesingle{} to a timestamped JSON file under {\ttfamily graph\+\_\+visualization/} for visual inspection. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{benders__kc_8cpp_a7c99c352b1320142dbf2825e81faaf83}{display\+\_\+vector\+\_\+double}} (const vector$<$ double $>$ \&v)
+\begin{DoxyCompactList}\small\item\em Prints a vector of double-\/precision values to stdout. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{benders__kc_8cpp_a29f235a4a378f5656fe7c9459d732b6b}{display\+\_\+vector\+\_\+int}} (const vector$<$ int $>$ \&v)
+\begin{DoxyCompactList}\small\item\em Prints a vector of integers to stdout. \end{DoxyCompactList}\item 
+string \mbox{\hyperlink{benders__kc_8cpp_a351d30c0bc7ef82c8aa6e3a954b9dc3d}{Bool\+To\+String}} (bool b)
+\begin{DoxyCompactList}\small\item\em Converts a boolean flag to its binary string representation ("{}1"{} or "{}0"{}). \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{benders__kc_8cpp_af323840132e6c0b76aadfff9419b62dc}{standard\+To\+Cumul}} (const vector$<$ double $>$ \&data)
+\begin{DoxyCompactList}\small\item\em Converts a marginal per-\/period sequence (e.\+g., \$d\+\_\+t\$ or \$x\+\_\+t\$) into its cumulative prefix-\/sum sequence (\$\+D\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t d\+\_\+k\$ or \$\+X\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t x\+\_\+k)\$. \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{benders__kc_8cpp_a437eb2a5e2d3fee87a9b16fcc09b4d15}{cumul\+To\+Standard}} (const vector$<$ double $>$ \&data)
+\begin{DoxyCompactList}\small\item\em Converts a cumulative sequence (e.\+g., \$\+D\+\_\+t\$ or \$\+X\+\_\+t\$) back into marginal per-\/period increments (\$d\+\_\+1 = D\+\_\+1\$, \$d\+\_\+t = D\+\_\+t -\/ D\+\_\+\{t-\/1\} for t \texorpdfstring{$>$}{>}= 2\$). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_instance}{Instance}} \mbox{\hyperlink{benders__kc_8cpp_a862c4086131a31bee0fc25897ef91559}{read\+\_\+instance\+\_\+psplib}} (string filename, int budget)
+\begin{DoxyCompactList}\small\item\em Reads a multi-\/product CSPLib/\+PSPLib-\/formatted lot-\/sizing instance and aggregates all products into a single-\/item CLSP with fixed default cost parameters. \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_instance}{Instance}} \mbox{\hyperlink{benders__kc_8cpp_ab54be32d522c08cd97e37629d69e3497}{read\+\_\+hand\+\_\+instance}} (string filename, int budget)
+\begin{DoxyCompactList}\small\item\em Reads the small hand-\/worked didactic instance used to trace and verify Adversarial Benders iterations analytically (see \mbox{[}5\mbox{]}, Annex T). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_instance}{Instance}} \mbox{\hyperlink{benders__kc_8cpp_acab92c4cf114194a8a658d2c12f92c8e}{read\+\_\+instance\+\_\+py}} (string filename, int budget)
+\begin{DoxyCompactList}\small\item\em Reads a synthetic lot-\/sizing instance generated by {\ttfamily \doxylink{generate__random__instances_8py}{generate\+\_\+random\+\_\+instances.\+py}}. \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_instance}{Instance}} \mbox{\hyperlink{benders__kc_8cpp_ae224c8f4d1ebeab685120885d867650d}{read\+\_\+instance\+\_\+randomized}} (string filename, int budget, double read\+\_\+instance\+\_\+rd\+\_\+lb, double read\+\_\+instance\+\_\+rd\+\_\+ub)
+\begin{DoxyCompactList}\small\item\em Reads a base demand file and randomizes costs, capacities, and local uncertainty bounds on the fly (alternative to Python pre-\/generation). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_instance}{Instance}} \mbox{\hyperlink{benders__kc_8cpp_a53fbf42b415f7df4745c0553f8665426}{duplicate\+\_\+instance}} (\mbox{\hyperlink{struct_instance}{Instance}} inst)
+\begin{DoxyCompactList}\small\item\em Returns a value copy of an \doxylink{struct_instance}{Instance} struct (legacy helper). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a461da89bf1799cc43d6860c14f92bff3}{budget\+\_\+graph\+\_\+cost}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol)
+\begin{DoxyCompactList}\small\item\em Computes the arc cost tensor c\mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}type\mbox{]} of the layered budget graph G = (V, A) for a given fixed production plan (X, Y) (see \mbox{[}1\mbox{]}, Def. 5; \mbox{[}3\mbox{]}). \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{benders__kc_8cpp_af9e557711fb06b2101d0efda6c0233ba}{compute\+\_\+forward\+\_\+dp}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, const vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ \&costs, vector$<$ vector$<$ double $>$ $>$ \&pi\+\_\+value)
+\begin{DoxyCompactList}\small\item\em Executes the forward longest-\/path dynamic programming pass on the budget graph G = (V, A) (shared by all BA, BAO, and KC/\+BAE adversarial subproblems; see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+2 \& Alg. 10; \mbox{[}3\mbox{]}). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a73ca8fb2d0a946f8f9960cbaa1b4f8c4}{alloc\+\_\+arcbool}} (int T, int Gamma)
+\begin{DoxyCompactList}\small\item\em Allocates a zero-\/initialized 4D binary arc-\/indicator tensor representing an empty partial budget graph G\textquotesingle{} = (V, A\textquotesingle{}) with A\textquotesingle{} = empty set. \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a42515ce276adfa401c1a050492f3e0b7}{init\+\_\+graph}} (const \mbox{\hyperlink{struct_instance}{Instance}} \&inst)
+\begin{DoxyCompactList}\small\item\em Initializes the nominal partial budget graph G\+\_\+hat (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+5, Alg. 11). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a0a5bea3b86813a00c5e5f41aadc3199a}{init\+\_\+graph\+\_\+full}} (const \mbox{\hyperlink{struct_instance}{Instance}} \&inst)
+\begin{DoxyCompactList}\small\item\em Constructs the complete budget graph G = (V, A) containing all feasible arcs (representing the entire integer scenario set U\+\_\+G = U intersect Z\texorpdfstring{$^\wedge$}{\string^}T). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_ac319fbffd63f9ce42b2f37e4d704ec87}{merge\+\_\+budget\+\_\+graph}} (const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&arcbool1, const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&arcbool2, bool \&added\+\_\+new\+\_\+arc, bool typed\+\_\+arcs=false)
+\begin{DoxyCompactList}\small\item\em Computes the union (Merge) of two partial budget graphs G\textquotesingle{} = (V, A\textquotesingle{}) and G\textquotesingle{}\textquotesingle{} = (V, A\textquotesingle{}\textquotesingle{})\+: Merge(G\textquotesingle{}, G\textquotesingle{}\textquotesingle{}) = (V, A\textquotesingle{} union A\textquotesingle{}\textquotesingle{}) (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+4). \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{benders__kc_8cpp_ab16ebf5e113767501b68dd4ef6f838bf}{scenario\+\_\+exists}} (const vector$<$ vector$<$ double $>$ $>$ \&scenarios, const vector$<$ double $>$ \&cand, double tol=1e-\/4)
+\begin{DoxyCompactList}\small\item\em Checks whether a cumulative demand scenario vector is already present in a scenario list U within L\+\_\+infinity tolerance {\ttfamily tol} (used for deduplication / anti-\/cycling in BA \& BAO). \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{benders__kc_8cpp_a651d8e47449cdda3c3c5bae6011839b0}{objective\+\_\+value}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, const vector$<$ double $>$ \&Dt)
+\begin{DoxyCompactList}\small\item\em Evaluates the exact total cost Cost(\+X, D) of a production plan (X, Y) under a given cumulative demand scenario D = (D\+\_\+1, ..., D\+\_\+T) (see \mbox{[}1\mbox{]}, Sec. 5.\+1 \& 5.\+3.\+1)\+: Cost(\+X, D) = sum\+\_\+\{t=1\}\texorpdfstring{$^\wedge$}{\string^}T \mbox{[} max(cI \texorpdfstring{$\ast$}{*} (X\+\_\+t -\/ D\+\_\+t), cB \texorpdfstring{$\ast$}{*} (D\+\_\+t -\/ X\+\_\+t)) + cP \texorpdfstring{$\ast$}{*} y\+\_\+t \mbox{]} -\/ bP \texorpdfstring{$\ast$}{*} min(\+D\+\_\+\+T, X\+\_\+\+T). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_monte_carlo___result}{Monte\+Carlo\+\_\+\+Result}} \mbox{\hyperlink{benders__kc_8cpp_a65bda4342e88c2e9fa016ba4becaf07d}{run\+\_\+monte\+\_\+carlo}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, int num\+\_\+scenarios)
+\begin{DoxyCompactList}\small\item\em Validates the empirical robustness and economic stability of a fixed production plan X\texorpdfstring{$\ast$}{*} via Monte Carlo simulation over {\ttfamily num\+\_\+scenarios} random realizations D in U (see \mbox{[}5\mbox{]}, Sec. 6.\+4). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_solution}{Solution}} \mbox{\hyperlink{benders__kc_8cpp_add86ebcccf74209ef786de62172ae879}{KC\+\_\+benders\+\_\+\+Master}} (const \mbox{\hyperlink{struct_instance}{Instance}} \&inst, const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&arcsol, bool typed\+\_\+arcs=false)
+\begin{DoxyCompactList}\small\item\em Solves the compact potential-\/based Master MILP P\textquotesingle{}\+\_\+\{G\textquotesingle{}\} for Extended Adversarial Benders / Knowledge Compilation (BAE / KC) on a partial budget graph G\textquotesingle{} = (V, A\textquotesingle{}) (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+2, Eq. 5.\+6–5.13). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a5e5aaf5b07503d85aafd5dcd605635d2}{KC\+\_\+benders\+\_\+\+Subproblem}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double approx\+\_\+coeff, bool use\+\_\+graph\+\_\+export, double \&ub\+\_\+cost, double eps, double p\+\_\+few, mt19937 \&rng)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for Portoleau\textquotesingle{}s Extended Adversarial Benders\+: BAE\+\_\+\+All (KCA) and BAE\+\_\+\+Few (KCF) (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+3 \& 5.\+5.\+2, Alg. 10; \mbox{[}2\mbox{]}, Alg. 2). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a01c5e726a15e583135ee7b05ea9b6a42}{KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+RDK}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double approx\+\_\+coeff, int nb\+\_\+path\+\_\+to\+\_\+select, bool use\+\_\+graph\+\_\+export, int limit\+\_\+number\+\_\+paths, double \&ub\+\_\+cost, double eps, mt19937 \&rng)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for KCRDK (Knowledge Compilation with Random K paths; see \mbox{[}5\mbox{]}, Sec. 5.\+6). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a6dcc84ae72abae9182516071d5309805}{KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+RDKL}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double approx\+\_\+coeff, int nb\+\_\+path\+\_\+to\+\_\+select, bool use\+\_\+graph\+\_\+export, int limit\+\_\+number\+\_\+paths, double \&ub\+\_\+cost, double eps, mt19937 \&rng)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for KCRDKL (Lexicographical Prioritized Random K; see \mbox{[}5\mbox{]}, Sec. 5.\+6 \& Annex P). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_ad755c6d919da1f107e626bf742baaa12}{KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+late}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double eps, double \&ub\+\_\+cost)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for KCU\+\_\+late (Knowledge Compilation with a Unique optimal path, late budget consumption; see \mbox{[}5\mbox{]}, Sec. 5.\+1 \& Annex H). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a4049cc22a8886aad7f94d8a16704a1c8}{KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+early}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double eps, double \&ub\+\_\+cost)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for KCU\+\_\+early (Knowledge Compilation with a Unique optimal path, early budget consumption; see \mbox{[}5\mbox{]}, Sec. 5.\+1). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a13e63313f5a591aaddd8507314a51385}{KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+\+Dual}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double eps, double \&ub\+\_\+cost)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for KCUD (Knowledge Compilation with Two Temporally Distant Optimal Paths; see \mbox{[}5\mbox{]}, Sec. 5.\+2 \& Annex K). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_a38dc3c0620a1be8ea3230dd8fdb6fdbe}{KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+OG}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double approx\+\_\+coeff, int nb\+\_\+path\+\_\+to\+\_\+select, bool use\+\_\+graph\+\_\+export, int limit\+\_\+number\+\_\+paths, double \&ub\+\_\+cost, double eps)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for KCOG (Knowledge Compilation with Spatial Orthogonality; see \mbox{[}5\mbox{]}, Sec. 5.\+4 \& Annex N). \end{DoxyCompactList}\item 
+vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \mbox{\hyperlink{benders__kc_8cpp_aa90833688b4618e3ff43dfa20334ebc8}{KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+OGL}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double approx\+\_\+coeff, int nb\+\_\+path\+\_\+to\+\_\+select, bool use\+\_\+graph\+\_\+export, int limit\+\_\+number\+\_\+paths, double \&ub\+\_\+cost, double eps)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for KCOGL (Lexicographical Spatial Orthogonality; see \mbox{[}5\mbox{]}, Sec. 5.\+5 \& Annex O). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \mbox{\hyperlink{benders__kc_8cpp_ac7eeed0df70e0e6a94a5c830b2144a2f}{KC\+\_\+benders\+\_\+\+Main}} (\mbox{\hyperlink{struct_instance}{Instance}} inst, double approx\+\_\+coeff, \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99b}{KC\+\_\+\+Method}} method, bool use\+\_\+graph\+\_\+export, int limit\+\_\+number\+\_\+paths, int nb\+\_\+path\+\_\+to\+\_\+select, double eps, int max\+\_\+iter, int max\+\_\+time\+\_\+s, double p\+\_\+few, bool typed\+\_\+arcs=false)
+\begin{DoxyCompactList}\small\item\em Main iterative loop of the Extended Adversarial Benders / Knowledge Compilation method (BAE / KC; see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+5, Alg. 11; \mbox{[}2\mbox{]}, Alg. 3). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_solution}{Solution}} \mbox{\hyperlink{benders__kc_8cpp_a222284589643fad63041e4df3e2e392f}{BA\+\_\+benders\+\_\+\+Master}} (const \mbox{\hyperlink{struct_instance}{Instance}} \&inst, const vector$<$ vector$<$ double $>$ $>$ \&scenarios)
+\begin{DoxyCompactList}\small\item\em Solves the primal epigraph Master MILP P\+\_\+U for Standard Adversarial Benders (BA / BAO) over an explicit finite scenario list U subseteq U\+\_\+all (see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+1, Eq. 5.\+1–5.5). \end{DoxyCompactList}\item 
+vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ \mbox{\hyperlink{benders__kc_8cpp_a42a45425f503cdba138fcd622fc2e7fb}{BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+late}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double eps)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for BAU\+\_\+late (non-\/factorized counterpart of KCU\+\_\+late; see \mbox{[}5\mbox{]}, Sec. 5.\+3). \end{DoxyCompactList}\item 
+vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ \mbox{\hyperlink{benders__kc_8cpp_a8e560de2b790390c5d830fc381ac9783}{BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+early}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double eps)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for BAU\+\_\+early (non-\/factorized counterpart of KCU\+\_\+early; see \mbox{[}5\mbox{]}, Sec. 5.\+3). \end{DoxyCompactList}\item 
+vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ \mbox{\hyperlink{benders__kc_8cpp_ae10f768222b4feb49a5f06e569fda157}{BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+\+Dual}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double eps)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for BAUD (non-\/factorized counterpart of KCUD; see \mbox{[}5\mbox{]}, Sec. 5.\+3). \end{DoxyCompactList}\item 
+vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ \mbox{\hyperlink{benders__kc_8cpp_a190068e6886067144a23b9a86bcb7967}{BA\+\_\+benders\+\_\+\+Subproblem\+\_\+N}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double approx\+\_\+coeff, int nb\+\_\+path\+\_\+to\+\_\+select, double eps)
+\begin{DoxyCompactList}\small\item\em Adversarial subproblem for BAN (non-\/factorized multi-\/scenario BA extracting up to N scenarios). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \mbox{\hyperlink{benders__kc_8cpp_aeffb8008f446ed58af6bf1e93e386e16}{BAO\+\_\+benders\+\_\+\+Main}} (\mbox{\hyperlink{struct_instance}{Instance}} inst, double approx\+\_\+coeff, \mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437f}{BAO\+\_\+\+Method}} method, int nb\+\_\+path\+\_\+to\+\_\+select, double eps, int max\+\_\+iter, int max\+\_\+time\+\_\+s)
+\begin{DoxyCompactList}\small\item\em Main iterative cutting-\/set loop for non-\/factorized Adversarial Benders variants (BAN, BAU\+\_\+late, BAU\+\_\+early, BAUD; see \mbox{[}4, 5\mbox{]}). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} \mbox{\hyperlink{benders__kc_8cpp_a678067dd13350b93d0e9d5bb4eec341f}{BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+DP}} (const \mbox{\hyperlink{struct_solution}{Solution}} \&sol, double eps)
+\begin{DoxyCompactList}\small\item\em Standard Adversarial Benders subproblem (Adv) via dynamic programming on the budget graph G = (V, A) (see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+2; \mbox{[}3\mbox{]}). \end{DoxyCompactList}\item 
+\mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \mbox{\hyperlink{benders__kc_8cpp_a4a6ee034bb7db6150cff3abadcff6673}{BA\+\_\+benders\+\_\+\+Main}} (\mbox{\hyperlink{struct_instance}{Instance}} inst, double eps, int max\+\_\+iter, int max\+\_\+time\+\_\+s)
+\begin{DoxyCompactList}\small\item\em Main iterative loop of the standard Adversarial Benders / cutting-\/set method (BA) (see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+3, Alg. 9; \mbox{[}2\mbox{]}, Alg. 1; \mbox{[}4\mbox{]}). \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{benders__kc_8cpp_ac0fb87dc056315e4776c4d48fee6c00e}{write\+\_\+pair\+\_\+csv}} (ofstream \&out, const string \&nameA, const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&resA, const string \&nameB, const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&resB, int Gamma, int tau, int nb\+\_\+path\+\_\+to\+\_\+select, int limit\+\_\+number\+\_\+paths)
+\begin{DoxyCompactList}\small\item\em Appends a pairwise comparison block (two rows\+: Method A and Method B) to a CSV file. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{benders__kc_8cpp_a10bd5a7ac52713ade567baf8ff0e24e4}{write\+\_\+stats\+\_\+row}} (ofstream \&out, const string \&name, const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&res, int Gamma, int tau, int nb\+\_\+path\+\_\+to\+\_\+select, int limit\+\_\+number\+\_\+paths)
+\begin{DoxyCompactList}\small\item\em Appends a single summary row to the global statistics CSV file ({\ttfamily \texorpdfstring{$\ast$}{*}\+\_\+stats.csv}). \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{benders__kc_8cpp_af59b4d7a1c1322becf17f1299fc984a4}{print\+\_\+monte\+\_\+carlo}} (const string \&name, const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&res, int num\+\_\+scenarios)
+\begin{DoxyCompactList}\small\item\em Runs Monte Carlo empirical validation on a method\textquotesingle{}s final robust plan X\texorpdfstring{$\ast$}{*} and prints a formatted statistical report (EAC\+\_\+hat, std\+\_\+dev, 95\% CI, WCS vs TWC) to stdout. \end{DoxyCompactList}\item 
+vector$<$ string $>$ \mbox{\hyperlink{benders__kc_8cpp_aa9dc61e3b008ae53ebf643c66ac78ead}{list\+\_\+dir}} (const char \texorpdfstring{$\ast$}{*}path)
+\begin{DoxyCompactList}\small\item\em Lists and lexicographically sorts all directory entries under {\ttfamily path} (POSIX {\ttfamily dirent}). \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{benders__kc_8cpp_ac0f2228420376f4db7e1274f2b41667c}{main}} (int argc, const char \texorpdfstring{$\ast$}{*}argv\mbox{[}$\,$\mbox{]})
+\begin{DoxyCompactList}\small\item\em Experimental benchmark driver comparing standard Adversarial Benders (BA, BAO) and Extended Adversarial Benders / Knowledge Compilation (BAE / KC) heuristics. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Variables}
+\begin{DoxyCompactItemize}
+\item 
+const double \mbox{\hyperlink{benders__kc_8cpp_a74603f4785c8e4a3606478368c2503c7}{NEG\+\_\+\+INF}} = -\/1e18
+\begin{DoxyCompactList}\small\item\em Sentinel value representing negative infinity for unreachable nodes in the longest-\/path dynamic programming table on the budget graph DAG. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Robust resolution of the Capacitated Lot-\/\+Sizing Problem (CLSP) under budgeted cumulative demand uncertainty via Adversarial Benders (BA) and Extended Adversarial Benders / Knowledge Compilation (BAE / KC). 
+
+\DoxyHorRuler{0}
+
+
+\begin{DoxyVersion}{Version}
+24.\+5.\+1 
+\end{DoxyVersion}
+\begin{DoxyDate}{Date}
+October 2026
+\end{DoxyDate}
+\begin{DoxyAuthor}{Author}
+Mathis FRANCINE-\/\+HABAS \href{mailto:mathis.francine-habas@alumni.enac.fr}{\texttt{ mathis.\+francine-\/habas@alumni.\+enac.\+fr}} @affiliation LAAS-\/\+CNRS (ROC Team) / IRIT-\/\+CNRS (ADRIA Team) / ANITI (HEROIC Team) / University of Toulouse -\/ Toulouse, France 
+
+Tom PORTOLEAU \href{mailto:tom.portoleau@laas.fr}{\texttt{ tom.\+portoleau@laas.\+fr}} @affiliation LAAS-\/\+CNRS (ROC Team) -\/ Toulouse, France 
+
+Christian ARTIGUES \href{mailto:christian.artigues@laas.fr}{\texttt{ christian.\+artigues@laas.\+fr}} @affiliation LAAS-\/\+CNRS (ROC Team) / ANITI (HEROIC Team) / University of Toulouse -\/ Toulouse, France 
+
+Romain GUILLAUME \href{mailto:romain.guillaume@irit.fr}{\texttt{ romain.\+guillaume@irit.\+fr}} @affiliation IRIT-\/\+CNRS (ADRIA Team) / ANITI (HEROIC Team) / University of Toulouse -\/ Toulouse, France
+\end{DoxyAuthor}
+
+
+This program solves the min-\/max single-\/item CLSP over a horizon of T periods under a budgeted L1 uncertainty set on cumulative demand\+: U = \{ D = (D\+\_\+t)\+\_\+\{t=1..T\} \+: D\+\_\+t \texorpdfstring{$<$}{<}= D\+\_\+\{t+1\}, D\+\_\+t in \mbox{[}D\+\_\+hat\+\_\+t -\/ Delta\+\_\+t, D\+\_\+hat\+\_\+t + Delta\+\_\+t\mbox{]}, \texorpdfstring{$\vert$}{|}\texorpdfstring{$\vert$}{|}D -\/ D\+\_\+hat\texorpdfstring{$\vert$}{|}\texorpdfstring{$\vert$}{|}\+\_\+1 \texorpdfstring{$<$}{<}= Gamma \}.
+
+It implements and benchmarks\+:
+\begin{DoxyEnumerate}
+\item Standard Adversarial Benders / cutting-\/set methods (BA, BAN, BAU\+\_\+late, BAU\+\_\+early, BAUD), whose master problem MILP (P\+\_\+U) enumerates an explicit list of scenarios U subseteq U\+\_\+all.
+\item Extended Adversarial Benders / Knowledge Compilation methods (KCA \mbox{[}BAE\+\_\+\+All\mbox{]}, KCF \mbox{[}BAE\+\_\+\+Few\mbox{]}, KCRDK, KCRDKL, KCU\+\_\+late, KCU\+\_\+early, KCUD, KCOG, KCOGL), whose master problem MILP (P\textquotesingle{}\+\_\+\{G\textquotesingle{}\}) encodes an exponentially large family of scenarios compactly via node potentials on a merged partial budget graph G\textquotesingle{} = (V, A\textquotesingle{}).
+\item Empirical robustness validation via Monte Carlo simulation.
+\end{DoxyEnumerate}
+
+@references \mbox{[}1\mbox{]} T. Portoleau, "{}\+Représentations discrètes pour l\textquotesingle{}ordonnancement et la                  planification robustes"{}, PhD thesis, LAAS-\/\+CNRS, Université Toulouse Jean Jaurès, June 2022 (Chapter 5). \mbox{[}2\mbox{]} T. Portoleau, R. Guillaume, and C. Artigues, "{}\+Une variante de la                  méthode de Benders adverse pour le problème de lot-\/sizing robuste                  avec budget d\textquotesingle{}incertitude"{}, ROADEF 2022, INSA Lyon, Feb. 2022 (hal-\/03595446). \mbox{[}3\mbox{]} R. Guillaume, A. Kasperski, and P. Zieliński, "{}\+Production planning                  under demand uncertainty\+: a budgeted uncertainty approach"{}, Operations Research Proceedings 2019, Springer, pp. 431–437, 2020. \mbox{[}4\mbox{]} A. Mutapcic and S. Boyd, "{}\+Cutting-\/set methods for robust convex                  optimization with pessimizing oracles"{}, Optimization Methods and Software, 24(3)\+:381–406, 2009. \mbox{[}5\mbox{]} M. Francine-\/\+Habas, "{}\+Amélioration des méthodes de Benders pour un                  problème de planification robuste sous incertitude"{}, Research report, LAAS-\/\+CNRS / IRIT-\/\+CNRS / ANITI, University of Toulouse, 2026.
+
+@doi \mbox{[}To be added upon publication, e.\+g., 10.\+xxxx/xxxxx\mbox{]}
+
+\begin{DoxyCopyright}{Copyright}
+Copyright (c) 2026 LAAS-\/\+CNRS. This code is distributed under the MIT license (or GNU GPLv3). 
+\end{DoxyCopyright}
+\hypertarget{benders__kc_8cpp_autotoc_md1}{}\doxysubsection{\texorpdfstring{Any use in an academic context must cite the references above.}{Any use in an academic context must cite the references above.}}\label{benders__kc_8cpp_autotoc_md1}
+
+
+\doxysubsection{Typedef Documentation}
+\Hypertarget{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}\label{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!Path@{Path}}
+\index{Path@{Path}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{Path}{Path}}
+{\footnotesize\ttfamily typedef vector$<$\mbox{\hyperlink{struct_arc___decision}{Arc\+\_\+\+Decision}}$>$ \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}}}
+
+
+
+A full scenario path from source \$v\+\_\+0\$ to layer T, ordered chronologically from \$t = 1\$ to T. 
+
+
+
+\doxysubsection{Enumeration Type Documentation}
+\Hypertarget{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437f}\label{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437f} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BAO\_Method@{BAO\_Method}}
+\index{BAO\_Method@{BAO\_Method}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BAO\_Method}{BAO\_Method}}
+{\footnotesize\ttfamily enum class \mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437f}{BAO\+\_\+\+Method}}\hspace{0.3cm}{\ttfamily [strong]}}
+
+
+
+Scenario extraction strategies for standard (non-\/factorized) Adversarial Benders (BAO). 
+
+These methods inject explicit demand scenario vectors into the primal master MILP (P\+\_\+U), serving as non-\/factorized baselines against their Knowledge Compilation counterparts \mbox{[}5\mbox{]}. \begin{DoxyEnumFields}{Enumerator}
+\raisebox{\heightof{T}}[0pt][0pt]{\index{BAN@{BAN}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!BAN@{BAN}}}\Hypertarget{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa2afd8c22a45bc323d49ba2a435f4c4c5}\label{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa2afd8c22a45bc323d49ba2a435f4c4c5} 
+BAN&Extracts up to N worst-\/case / relaxed scenarios via DFS. \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{BAU\_late@{BAU\_late}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!BAU\_late@{BAU\_late}}}\Hypertarget{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa90db87c3d089f033be011210989decb1}\label{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa90db87c3d089f033be011210989decb1} 
+BAU\+\_\+late&Extracts 1 optimal scenario maximizing late budget consumption (counterpart of KCU\+\_\+late) \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{BAU\_early@{BAU\_early}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!BAU\_early@{BAU\_early}}}\Hypertarget{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437faadd7e444855c3b6d2cde990922ff6d8c}\label{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437faadd7e444855c3b6d2cde990922ff6d8c} 
+BAU\+\_\+early&Extracts 1 optimal scenario maximizing early budget consumption (counterpart of KCU\+\_\+early) \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{BAUD@{BAUD}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!BAUD@{BAUD}}}\Hypertarget{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa8c98345b947d7ffead85652971f384e5}\label{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437fa8c98345b947d7ffead85652971f384e5} 
+BAUD&Extracts up to 2 temporally extreme optimal scenarios (late + early, counterpart of KCUD) \\
+\hline
+
+\end{DoxyEnumFields}
+\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99b}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99b} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_Method@{KC\_Method}}
+\index{KC\_Method@{KC\_Method}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_Method}{KC\_Method}}
+{\footnotesize\ttfamily enum class \mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99b}{KC\+\_\+\+Method}}\hspace{0.3cm}{\ttfamily [strong]}}
+
+
+
+Subgraph extraction strategies for Extended Adversarial Benders / Knowledge Compilation (BAE / KC). 
+
+All variants return a partial budget graph \$G\textquotesingle{}\textquotesingle{} = (V, A\textquotesingle{}\textquotesingle{})\$ merged into the master graph \$G\textquotesingle{}\$ via \$\+Merge(G\textquotesingle{}, G\textquotesingle{}\textquotesingle{}) = (V, A\textquotesingle{} union A\textquotesingle{}\textquotesingle{})\$ and solved with the potential-\/based MILP \$P\textquotesingle{}\+\_\+\{G\textquotesingle{}\}\$ \mbox{[}1, 5\mbox{]}. \begin{DoxyEnumFields}{Enumerator}
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KC@{KC}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KC@{KC}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba7a23d93b4f1799cd39c11648b52f601a}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba7a23d93b4f1799cd39c11648b52f601a} 
+KC&Portoleau\textquotesingle{}s BAE\+\_\+\+All (p\+\_\+few \texorpdfstring{$>$}{>}= 1) or BAE\+\_\+\+Few (p\+\_\+few = 1/T) \mbox{[}1, 2\mbox{]}. \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KCRDK@{KCRDK}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KCRDK@{KCRDK}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99bae9be4ca17bf54edd15182c1f2b17e42d}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99bae9be4ca17bf54edd15182c1f2b17e42d} 
+KCRDK&1 optimal path + (N -\/ 1) random paths from the relaxed pool \mbox{[}C\+\_\+relax, C\mbox{]} \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KCRDKL@{KCRDKL}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KCRDKL@{KCRDKL}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba574b544112db88aa68ec95f5353a8fd2}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba574b544112db88aa68ec95f5353a8fd2} 
+KCRDKL&Lexicographical random sampling\+: prioritize P\+\_\+opt, then complete from P\+\_\+cand. \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KCU\_late@{KCU\_late}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KCU\_late@{KCU\_late}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba1eff37414bdca670a1e2e92a8add26c5}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba1eff37414bdca670a1e2e92a8add26c5} 
+KCU\+\_\+late&Greedy extraction of 1 optimal path consuming budget as late as possible. \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KCU\_early@{KCU\_early}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KCU\_early@{KCU\_early}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99baa324d47d685ea856dbe12e9a08b1806f}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99baa324d47d685ea856dbe12e9a08b1806f} 
+KCU\+\_\+early&Greedy extraction of 1 optimal path consuming budget as early as possible. \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KCUD@{KCUD}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KCUD@{KCUD}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba40669a7a511213f51cbcf7ffa7bbf68f}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99ba40669a7a511213f51cbcf7ffa7bbf68f} 
+KCUD&Greedy extraction of 2 temporally extreme optimal paths (late + early) \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KCOG@{KCOG}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KCOG@{KCOG}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99bae1b265e6b87a532ccdb08b991c40c7f0}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99bae1b265e6b87a532ccdb08b991c40c7f0} 
+KCOG&1 optimal path + (N -\/ 1) Max\+Min L1-\/orthogonal paths from relaxed pool \\
+\hline
+
+\raisebox{\heightof{T}}[0pt][0pt]{\index{KCOGL@{KCOGL}!benders\_kc.cpp@{benders\_kc.cpp}}\index{benders\_kc.cpp@{benders\_kc.cpp}!KCOGL@{KCOGL}}}\Hypertarget{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99baac3ee6965017938e93db8461104a186e}\label{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99baac3ee6965017938e93db8461104a186e} 
+KCOGL&Lexicographical Max\+Min L1-\/orthogonal selection\+: P\+\_\+opt first, then P\+\_\+cand. \\
+\hline
+
+\end{DoxyEnumFields}
+
+
+\doxysubsection{Function Documentation}
+\Hypertarget{benders__kc_8cpp_a73ca8fb2d0a946f8f9960cbaa1b4f8c4}\label{benders__kc_8cpp_a73ca8fb2d0a946f8f9960cbaa1b4f8c4} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!alloc\_arcbool@{alloc\_arcbool}}
+\index{alloc\_arcbool@{alloc\_arcbool}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{alloc\_arcbool()}{alloc\_arcbool()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ alloc\+\_\+arcbool (\begin{DoxyParamCaption}\item[{int}]{T,  }\item[{int}]{Gamma }\end{DoxyParamCaption})}
+
+
+
+Allocates a zero-\/initialized 4D binary arc-\/indicator tensor representing an empty partial budget graph G\textquotesingle{} = (V, A\textquotesingle{}) with A\textquotesingle{} = empty set. 
+
+Tensor layout\+: {\ttfamily arcbool\mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}type\mbox{]} in \{0, 1\}} of shape \mbox{[}T+2\mbox{]}\mbox{[}Gamma+1\mbox{]}\mbox{[}Gamma+1\mbox{]}\mbox{[}2\mbox{]}, where\+:
+\begin{DoxyItemize}
+\item For 1 \texorpdfstring{$<$}{<}= t \texorpdfstring{$<$}{<}= T\+: entry \mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}type\mbox{]} == 1 indicates arc (v\+\_\+\{t-\/1, i\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{t, j\}) of attack direction {\ttfamily type} (0 = overstock, 1 = backorder) belongs to A\textquotesingle{}.
+\item For t = T + 1\+: entry \mbox{[}T+1\mbox{]}\mbox{[}i\mbox{]}\mbox{[}0\mbox{]}\mbox{[}\texorpdfstring{$\ast$}{*}\mbox{]} == 1 indicates terminal sink arc (v\+\_\+\{T, i\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{T+1\}).
+\end{DoxyItemize}
+
+
+\begin{DoxyParams}{Parameters}
+{\em T} & Planning horizon length. \\
+\hline
+{\em Gamma} & Global uncertainty budget. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Zero-\/initialized 4D integer tensor. @complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a4a6ee034bb7db6150cff3abadcff6673}\label{benders__kc_8cpp_a4a6ee034bb7db6150cff3abadcff6673} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BA\_benders\_Main@{BA\_benders\_Main}}
+\index{BA\_benders\_Main@{BA\_benders\_Main}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BA\_benders\_Main()}{BA\_benders\_Main()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} BA\+\_\+benders\+\_\+\+Main (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{struct_instance}{Instance}}}]{inst,  }\item[{double}]{eps,  }\item[{int}]{max\+\_\+iter,  }\item[{int}]{max\+\_\+time\+\_\+s }\end{DoxyParamCaption})}
+
+
+
+Main iterative loop of the standard Adversarial Benders / cutting-\/set method (BA) (see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+3, Alg. 9; \mbox{[}2\mbox{]}, Alg. 1; \mbox{[}4\mbox{]}). 
+
+Workflow\+:
+\begin{DoxyEnumerate}
+\item Initializes the scenario subset with the nominal scenario U \texorpdfstring{$<$}{<}-\/ \{D\+\_\+hat\} and solves P\+\_\+U.
+\item Calls \doxylink{benders__kc_8cpp_a678067dd13350b93d0e9d5bb4eec341f}{BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+DP()} to identify a worst-\/case scenario D\textquotesingle{} in U\+\_\+all for X.
+\item Evaluates UB = objective\+\_\+value(X, D\textquotesingle{}) and terminates if UB \texorpdfstring{$<$}{<}= LB + benders\+\_\+tol or if D\textquotesingle{} is already contained in U (anti-\/cycling safeguard).
+\item Appends D\textquotesingle{} to U, re-\/solves P\+\_\+U, and repeats until convergence or timeout / max\+\_\+iter.
+\end{DoxyEnumerate}
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Problem instance to solve. \\
+\hline
+{\em eps} & Numerical tolerance for DP Bellman checks. \\
+\hline
+{\em max\+\_\+iter} & Maximum allowed Benders iterations. \\
+\hline
+{\em max\+\_\+time\+\_\+s} & Wall-\/clock timeout in seconds. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+\doxylink{struct_benders___result}{Benders\+\_\+\+Result} summarizing iterations, timings, optimal value, and plan X\texorpdfstring{$\ast$}{*}. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a222284589643fad63041e4df3e2e392f}\label{benders__kc_8cpp_a222284589643fad63041e4df3e2e392f} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BA\_benders\_Master@{BA\_benders\_Master}}
+\index{BA\_benders\_Master@{BA\_benders\_Master}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BA\_benders\_Master()}{BA\_benders\_Master()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_solution}{Solution}} BA\+\_\+benders\+\_\+\+Master (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_instance}{Instance}} \&}]{inst,  }\item[{const vector$<$ vector$<$ double $>$ $>$ \&}]{scenarios }\end{DoxyParamCaption})}
+
+
+
+Solves the primal epigraph Master MILP P\+\_\+U for Standard Adversarial Benders (BA / BAO) over an explicit finite scenario list U subseteq U\+\_\+all (see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+1, Eq. 5.\+1–5.5). 
+
+Mathematical formulation P\+\_\+U\+: min z s.\+t. sum\+\_\+\{t=1\}\texorpdfstring{$^\wedge$}{\string^}T ( cI \texorpdfstring{$\ast$}{*} I\+\_\+\{t, l\} + cB \texorpdfstring{$\ast$}{*} B\+\_\+\{t, l\} + cP \texorpdfstring{$\ast$}{*} y\+\_\+t -\/ bP \texorpdfstring{$\ast$}{*} s\+\_\+\{t, l\} ) \texorpdfstring{$<$}{<}= z \mbox{[}forall l in U\mbox{]} (Eq. 5.\+1) B\+\_\+\{t, l\} -\/ I\+\_\+\{t, l\} = D\+\_\+t\texorpdfstring{$^\wedge$}{\string^}l -\/ X\+\_\+t \mbox{[}forall t \texorpdfstring{$<$}{<}= T, l in U\mbox{]} (Eq. 5.\+2) sum\+\_\+\{i=1\}\texorpdfstring{$^\wedge$}{\string^}t s\+\_\+\{i, l\} = D\+\_\+t\texorpdfstring{$^\wedge$}{\string^}l -\/ B\+\_\+\{t, l\} \mbox{[}forall t \texorpdfstring{$<$}{<}= T, l in U\mbox{]} (Eq. 5.\+3) X\+\_\+t -\/ X\+\_\+\{t-\/1\} \texorpdfstring{$<$}{<}= M \texorpdfstring{$\ast$}{*} y\+\_\+t (t \texorpdfstring{$>$}{>}= 2), X\+\_\+1 \texorpdfstring{$<$}{<}= M \texorpdfstring{$\ast$}{*} y\+\_\+1, M = D\+\_\+hat\+\_\+T + Gamma (Eq. 5.\+4–5.5) B\+\_\+\{t, l\}, I\+\_\+\{t, l\}, s\+\_\+\{t, l\} \texorpdfstring{$>$}{>}= 0, 0 \texorpdfstring{$<$}{<}= X\+\_\+t \texorpdfstring{$<$}{<}= X\+\_\+bar\+\_\+t, X\+\_\+t \texorpdfstring{$>$}{>}= X\+\_\+\{t-\/1\}, y\+\_\+t in \{0, 1\}.
+
+Model size\+: O(T \texorpdfstring{$\ast$}{*} \texorpdfstring{$\vert$}{|}\+U\texorpdfstring{$\vert$}{|}) continuous variables and constraints, O(\+T) binary variables. Because each scenario in U adds a dedicated block of O(\+T) variables and balance constraints, P\+\_\+U scales linearly with \texorpdfstring{$\vert$}{|}\+U\texorpdfstring{$\vert$}{|} without sub-\/path factorization (in contrast to KC\+\_\+benders\+\_\+\+Master).
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Problem instance (T, Gamma, costs, nominal demands, capacities). \\
+\hline
+{\em scenarios} & Explicit list U of cumulative demand scenarios D\texorpdfstring{$^\wedge$}{\string^}l = (D\+\_\+1\texorpdfstring{$^\wedge$}{\string^}l, ..., D\+\_\+\+T\texorpdfstring{$^\wedge$}{\string^}l). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Optimal master \doxylink{struct_solution}{Solution} (X, x, Y, and lower bound obj\+\_\+val = z\texorpdfstring{$\ast$}{*}).
+\end{DoxyReturn}
+\begin{DoxyNote}{Note}
+CPLEX settings match KC\+\_\+benders\+\_\+\+Master identically (default 1e-\/4 MIP gap) to guarantee an unbiased runtime comparison. 
+\end{DoxyNote}
+\Hypertarget{benders__kc_8cpp_a678067dd13350b93d0e9d5bb4eec341f}\label{benders__kc_8cpp_a678067dd13350b93d0e9d5bb4eec341f} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BA\_benders\_Subproblem\_DP@{BA\_benders\_Subproblem\_DP}}
+\index{BA\_benders\_Subproblem\_DP@{BA\_benders\_Subproblem\_DP}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BA\_benders\_Subproblem\_DP()}{BA\_benders\_Subproblem\_DP()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+DP (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Standard Adversarial Benders subproblem (Adv) via dynamic programming on the budget graph G = (V, A) (see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+2; \mbox{[}3\mbox{]}). 
+
+Computes the exact worst-\/case cost via \doxylink{benders__kc_8cpp_af9e557711fb06b2101d0efda6c0233ba}{compute\+\_\+forward\+\_\+dp()}, then performs a single consistent backtracking pass from an optimal terminal node (T, current\+\_\+j) down to the source v\+\_\+0 = (0, 0) to reconstruct one valid worst-\/case cumulative demand scenario D = (D\+\_\+1, ..., D\+\_\+T) in U.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman optimality checks. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+\doxylink{struct_solution___a_d_v}{Solution\+\_\+\+ADV} holding the reconstructed worst-\/case cumulative demand scenario D.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) for forward DP + O(\+T \texorpdfstring{$\ast$}{*} Gamma) for backtracking. \Hypertarget{benders__kc_8cpp_a190068e6886067144a23b9a86bcb7967}\label{benders__kc_8cpp_a190068e6886067144a23b9a86bcb7967} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BA\_benders\_Subproblem\_N@{BA\_benders\_Subproblem\_N}}
+\index{BA\_benders\_Subproblem\_N@{BA\_benders\_Subproblem\_N}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BA\_benders\_Subproblem\_N()}{BA\_benders\_Subproblem\_N()}}
+{\footnotesize\ttfamily vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ BA\+\_\+benders\+\_\+\+Subproblem\+\_\+N (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{approx\+\_\+coeff,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for BAN (non-\/factorized multi-\/scenario BA extracting up to N scenarios). 
+
+Uses DFS backtracking (extract\+\_\+paths\+\_\+dfs) to collect up to N = nb\+\_\+path\+\_\+to\+\_\+select explicit scenarios\+: strictly optimal paths first (guaranteed worst-\/case cut at index 0), completed if needed by suboptimal paths with terminal potential \texorpdfstring{$>$}{>}= sub\+\_\+\+OPT = ub\+\_\+cost -\/ (1 -\/ tau) \texorpdfstring{$\ast$}{*} \texorpdfstring{$\vert$}{|}ub\+\_\+cost\texorpdfstring{$\vert$}{|}. Each path is converted back into an explicit cumulative demand vector D in U for BA\+\_\+benders\+\_\+\+Master.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation coefficient tau in \mbox{[}0, 1\mbox{]}. \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Maximum number of explicit scenarios N to return per iteration. \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Vector of up to N explicit \doxylink{struct_solution___a_d_v}{Solution\+\_\+\+ADV} scenarios (optimal scenario first).
+\end{DoxyReturn}
+@complexity O(T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2 + N \texorpdfstring{$\ast$}{*} T \texorpdfstring{$\ast$}{*} Gamma) \Hypertarget{benders__kc_8cpp_ae10f768222b4feb49a5f06e569fda157}\label{benders__kc_8cpp_ae10f768222b4feb49a5f06e569fda157} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BA\_benders\_Subproblem\_Unique\_Dual@{BA\_benders\_Subproblem\_Unique\_Dual}}
+\index{BA\_benders\_Subproblem\_Unique\_Dual@{BA\_benders\_Subproblem\_Unique\_Dual}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BA\_benders\_Subproblem\_Unique\_Dual()}{BA\_benders\_Subproblem\_Unique\_Dual()}}
+{\footnotesize\ttfamily vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+\+Dual (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for BAUD (non-\/factorized counterpart of KCUD; see \mbox{[}5\mbox{]}, Sec. 5.\+3). 
+
+Extracts the two temporally extreme worst-\/case scenarios (late-\/consumption from {\ttfamily start\+\_\+j\+\_\+late} and early-\/consumption from {\ttfamily start\+\_\+j\+\_\+early}) as explicit cumulative demand vectors. If both extremes degenerate to the same demand vector (within tolerance {\ttfamily eps}), only one is returned.
+
+Comparing BAUD against KCUD directly isolates the benefit of DAG factorization when injecting N = 2 scenarios per iteration.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality and scenario deduplication checks. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Vector of 1 or 2 distinct explicit worst-\/case \doxylink{struct_solution___a_d_v}{Solution\+\_\+\+ADV} scenarios.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) for forward DP + O(\+T \texorpdfstring{$\ast$}{*} Gamma) for dual backtracking. \Hypertarget{benders__kc_8cpp_a8e560de2b790390c5d830fc381ac9783}\label{benders__kc_8cpp_a8e560de2b790390c5d830fc381ac9783} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BA\_benders\_Subproblem\_Unique\_early@{BA\_benders\_Subproblem\_Unique\_early}}
+\index{BA\_benders\_Subproblem\_Unique\_early@{BA\_benders\_Subproblem\_Unique\_early}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BA\_benders\_Subproblem\_Unique\_early()}{BA\_benders\_Subproblem\_Unique\_early()}}
+{\footnotesize\ttfamily vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+early (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for BAU\+\_\+early (non-\/factorized counterpart of KCU\+\_\+early; see \mbox{[}5\mbox{]}, Sec. 5.\+3). 
+
+Starts from the highest optimal terminal budget at t = T and scans predecessors downward (i = current\+\_\+j -\/\texorpdfstring{$>$}{>} 0), reconstructing a single explicit worst-\/case scenario D in U that concentrates budget expenditure as early as possible.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman optimality checks. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Vector containing the single reconstructed worst-\/case \doxylink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) for forward DP + O(\+T \texorpdfstring{$\ast$}{*} Gamma) for backtracking. \Hypertarget{benders__kc_8cpp_a42a45425f503cdba138fcd622fc2e7fb}\label{benders__kc_8cpp_a42a45425f503cdba138fcd622fc2e7fb} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BA\_benders\_Subproblem\_Unique\_late@{BA\_benders\_Subproblem\_Unique\_late}}
+\index{BA\_benders\_Subproblem\_Unique\_late@{BA\_benders\_Subproblem\_Unique\_late}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BA\_benders\_Subproblem\_Unique\_late()}{BA\_benders\_Subproblem\_Unique\_late()}}
+{\footnotesize\ttfamily vector$<$ \mbox{\hyperlink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}} $>$ BA\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+late (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for BAU\+\_\+late (non-\/factorized counterpart of KCU\+\_\+late; see \mbox{[}5\mbox{]}, Sec. 5.\+3). 
+
+Runs the forward DP pass and performs greedy late-\/consumption backtracking (starting from the lowest optimal terminal budget at t = T, scanning predecessors i = 0 -\/\texorpdfstring{$>$}{>} current\+\_\+j) to reconstruct one explicit worst-\/case cumulative demand vector D = (D\+\_\+1, ..., D\+\_\+T) in U\+:
+\begin{DoxyItemize}
+\item Type 0 arc\+: D\+\_\+t = D\+\_\+hat\+\_\+t -\/ (current\+\_\+j -\/ i)
+\item Type 1 arc\+: D\+\_\+t = D\+\_\+hat\+\_\+t + (current\+\_\+j -\/ i)
+\end{DoxyItemize}
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman optimality checks. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Vector containing the single reconstructed worst-\/case \doxylink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) for forward DP + O(\+T \texorpdfstring{$\ast$}{*} Gamma) for backtracking. \Hypertarget{benders__kc_8cpp_aeffb8008f446ed58af6bf1e93e386e16}\label{benders__kc_8cpp_aeffb8008f446ed58af6bf1e93e386e16} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BAO\_benders\_Main@{BAO\_benders\_Main}}
+\index{BAO\_benders\_Main@{BAO\_benders\_Main}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BAO\_benders\_Main()}{BAO\_benders\_Main()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} BAO\+\_\+benders\+\_\+\+Main (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{struct_instance}{Instance}}}]{inst,  }\item[{double}]{approx\+\_\+coeff,  }\item[{\mbox{\hyperlink{benders__kc_8cpp_a2eb4d2dac80bc239f9d7fed138c2437f}{BAO\+\_\+\+Method}}}]{method,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{double}]{eps,  }\item[{int}]{max\+\_\+iter,  }\item[{int}]{max\+\_\+time\+\_\+s }\end{DoxyParamCaption})}
+
+
+
+Main iterative cutting-\/set loop for non-\/factorized Adversarial Benders variants (BAN, BAU\+\_\+late, BAU\+\_\+early, BAUD; see \mbox{[}4, 5\mbox{]}). 
+
+Mirrors BA\+\_\+benders\+\_\+\+Main while supporting custom single-\/ or multi-\/scenario extraction strategies ({\ttfamily BAO\+\_\+\+Method}). Deduplicates returned scenarios against the existing list U via \doxylink{benders__kc_8cpp_ab16ebf5e113767501b68dd4ef6f838bf}{scenario\+\_\+exists()} and terminates when UB \texorpdfstring{$<$}{<}= LB + benders\+\_\+tol, no new scenario is added, or resource limits trigger.
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Problem instance to solve. \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation coefficient tau in \mbox{[}0, 1\mbox{]} (used by BAN). \\
+\hline
+{\em method} & Selected BAO\+\_\+\+Method strategy. \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Scenario quota N per iteration (used by BAN). \\
+\hline
+{\em eps} & Numerical tolerance for DP Bellman checks. \\
+\hline
+{\em max\+\_\+iter} & Maximum allowed Benders iterations. \\
+\hline
+{\em max\+\_\+time\+\_\+s} & Wall-\/clock timeout in seconds. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+\doxylink{struct_benders___result}{Benders\+\_\+\+Result} summarizing iterations, timings, optimal value, and plan X\texorpdfstring{$\ast$}{*}. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a351d30c0bc7ef82c8aa6e3a954b9dc3d}\label{benders__kc_8cpp_a351d30c0bc7ef82c8aa6e3a954b9dc3d} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!BoolToString@{BoolToString}}
+\index{BoolToString@{BoolToString}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{BoolToString()}{BoolToString()}}
+{\footnotesize\ttfamily string Bool\+To\+String (\begin{DoxyParamCaption}\item[{bool}]{b }\end{DoxyParamCaption})}
+
+
+
+Converts a boolean flag to its binary string representation ("{}1"{} or "{}0"{}). 
+
+
+\begin{DoxyParams}{Parameters}
+{\em b} & Boolean value. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+"{}1"{} if b is true, "{}0"{} otherwise. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a461da89bf1799cc43d6860c14f92bff3}\label{benders__kc_8cpp_a461da89bf1799cc43d6860c14f92bff3} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!budget\_graph\_cost@{budget\_graph\_cost}}
+\index{budget\_graph\_cost@{budget\_graph\_cost}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{budget\_graph\_cost()}{budget\_graph\_cost()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ budget\+\_\+graph\+\_\+cost (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol }\end{DoxyParamCaption})}
+
+
+
+Computes the arc cost tensor c\mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}type\mbox{]} of the layered budget graph G = (V, A) for a given fixed production plan (X, Y) (see \mbox{[}1\mbox{]}, Def. 5; \mbox{[}3\mbox{]}). 
+
+The budget graph G has T + 2 layers\+:
+\begin{DoxyItemize}
+\item Layer 0\+: unique source node v\+\_\+0 = (0, 0)
+\item Layers t in \{1, ..., T\}\+: Gamma + 1 budget states v\+\_\+\{t, j\} (0 \texorpdfstring{$<$}{<}= j \texorpdfstring{$<$}{<}= Gamma)
+\item Layer T + 1\+: unique sink node v\+\_\+\{T+1\} = (T+1, 0)
+\end{DoxyItemize}
+
+A transition arc (v\+\_\+\{t-\/1, i\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{t, j\}) exists iff 0 \texorpdfstring{$<$}{<}= j -\/ i \texorpdfstring{$<$}{<}= Delta\+\_\+t (with i = 0 at t = 1), representing the consumption of (j -\/ i) budget units at period t. Its cost is split into two attack directions whose maximum equals the arc weight c\+\_\+\{t-\/1, i, t, j\} of \mbox{[}1\mbox{]}, Def. 5\+:
+\begin{DoxyItemize}
+\item For 1 \texorpdfstring{$<$}{<}= t \texorpdfstring{$<$}{<}= T -\/ 1\+: type 0 (overstocking, D\+\_\+t = D\+\_\+hat\+\_\+t -\/ (j-\/i))\+: cI \texorpdfstring{$\ast$}{*} (X\+\_\+t -\/ (D\+\_\+hat\+\_\+t -\/ (j-\/i))) + cP \texorpdfstring{$\ast$}{*} y\+\_\+t type 1 (backordering, D\+\_\+t = D\+\_\+hat\+\_\+t + (j-\/i))\+: cB \texorpdfstring{$\ast$}{*} (D\+\_\+hat\+\_\+t + (j-\/i) -\/ X\+\_\+t) + cP \texorpdfstring{$\ast$}{*} y\+\_\+t
+\item For t = T (incorporating total cumulative sales revenue -\/bP \texorpdfstring{$\ast$}{*} min(\+D\+\_\+\+T, X\+\_\+\+T))\+: type 0 (overstocking, min = D\+\_\+T)\+: cI \texorpdfstring{$\ast$}{*} (X\+\_\+T -\/ (D\+\_\+hat\+\_\+T -\/ (j-\/i))) -\/ bP \texorpdfstring{$\ast$}{*} (D\+\_\+hat\+\_\+T -\/ (j-\/i)) + cP \texorpdfstring{$\ast$}{*} y\+\_\+T type 1 (backordering, min = X\+\_\+T)\+: cB \texorpdfstring{$\ast$}{*} (D\+\_\+hat\+\_\+T + (j-\/i) -\/ X\+\_\+T) -\/ bP \texorpdfstring{$\ast$}{*} X\+\_\+T + cP \texorpdfstring{$\ast$}{*} y\+\_\+T
+\item For t = T + 1 (arcs v\+\_\+\{T, i\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{T+1\})\+: cost = 0 for all 0 \texorpdfstring{$<$}{<}= i \texorpdfstring{$<$}{<}= Gamma.
+\end{DoxyItemize}
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y) and associated problem instance. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D tensor of shape \mbox{[}T+2\mbox{]}\mbox{[}Gamma+1\mbox{]}\mbox{[}Gamma+1\mbox{]}\mbox{[}2\mbox{]} containing all arc costs.
+\end{DoxyReturn}
+@complexity Time and space\+: O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) \Hypertarget{benders__kc_8cpp_adb33a6048610ac68f52023a1728f14ea}\label{benders__kc_8cpp_adb33a6048610ac68f52023a1728f14ea} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!calculate\_L1\_distance@{calculate\_L1\_distance}}
+\index{calculate\_L1\_distance@{calculate\_L1\_distance}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{calculate\_L1\_distance()}{calculate\_L1\_distance()}}
+{\footnotesize\ttfamily int calculate\+\_\+\+L1\+\_\+distance (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} \&}]{pathA,  }\item[{const \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} \&}]{pathB }\end{DoxyParamCaption})}
+
+
+
+Computes the Manhattan (L1) distance between two scenario paths in budget-\/consumption space. 
+
+Evaluates the divergence between two paths A and B of length T based on their per-\/period marginal uncertainty budget expenditure \$\textbackslash{}delta\+\_\+t = j\+\_\+t -\/ i\+\_\+t \texorpdfstring{$>$}{>}= 0\$ (see \mbox{[}5\mbox{]}, Sec. 5.\+4.\+3)\+: d\+\_\+\+L1(\+A, B) = sum\+\_\+\{t=1\}\texorpdfstring{$^\wedge$}{\string^}T \texorpdfstring{$\vert$}{|}delta\+\_\+t\texorpdfstring{$^\wedge$}{\string^}A -\/ delta\+\_\+t\texorpdfstring{$^\wedge$}{\string^}\+B\texorpdfstring{$\vert$}{|}.
+
+\begin{DoxyNote}{Note}
+The metric operates on unsigned marginal budget shifts (j -\/ i), which is directly aligned with the untyped potential formulation P\textquotesingle{}\+\_\+\{G\textquotesingle{}\} (Portoleau \mbox{[}1\mbox{]}) where each active arc simultaneously covers both upward and downward demand shifts.
+\end{DoxyNote}
+
+\begin{DoxyParams}{Parameters}
+{\em pathA} & First scenario path (size T). \\
+\hline
+{\em pathB} & Second scenario path (size T). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Non-\/negative integer L1 distance between pathA and pathB (0 if sizes differ).
+\end{DoxyReturn}
+@complexity O(\+T) \Hypertarget{benders__kc_8cpp_af9e557711fb06b2101d0efda6c0233ba}\label{benders__kc_8cpp_af9e557711fb06b2101d0efda6c0233ba} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!compute\_forward\_dp@{compute\_forward\_dp}}
+\index{compute\_forward\_dp@{compute\_forward\_dp}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{compute\_forward\_dp()}{compute\_forward\_dp()}}
+{\footnotesize\ttfamily double compute\+\_\+forward\+\_\+dp (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{const vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ \&}]{costs,  }\item[{vector$<$ vector$<$ double $>$ $>$ \&}]{pi\+\_\+value }\end{DoxyParamCaption})}
+
+
+
+Executes the forward longest-\/path dynamic programming pass on the budget graph G = (V, A) (shared by all BA, BAO, and KC/\+BAE adversarial subproblems; see \mbox{[}1\mbox{]}, Sec. 5.\+3.\+2 \& Alg. 10; \mbox{[}3\mbox{]}). 
+
+Computes the Bellman recursion over the layered DAG from source v\+\_\+0 = (0, 0) to sink v\+\_\+\{T+1\}\+:
+\begin{DoxyItemize}
+\item Initialization\+: pi\mbox{[}0\mbox{]}\mbox{[}0\mbox{]} = 0, and pi\mbox{[}t\mbox{]}\mbox{[}j\mbox{]} = NEG\+\_\+\+INF for all other states.
+\item Transition (t = 1 .. T, 0 \texorpdfstring{$<$}{<}= j \texorpdfstring{$<$}{<}= Gamma)\+: pi\mbox{[}t\mbox{]}\mbox{[}j\mbox{]} = max\+\_\+\{i \texorpdfstring{$<$}{<}= j, j -\/ i \texorpdfstring{$<$}{<}= Delta\+\_\+t\} ( pi\mbox{[}t-\/1\mbox{]}\mbox{[}i\mbox{]} + max(costs\mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}0\mbox{]}, costs\mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}1\mbox{]}) ), with i restricted to \{0\} at t = 1 so that every path originates strictly at v\+\_\+0 = (0, 0).
+\item Sink potential\+: pi\mbox{[}T+1\mbox{]}\mbox{[}0\mbox{]} = max\+\_\+\{0 \texorpdfstring{$<$}{<}= i \texorpdfstring{$<$}{<}= Gamma\} pi\mbox{[}T\mbox{]}\mbox{[}i\mbox{]}.
+\end{DoxyItemize}
+
+Under integer instance data and non-\/overlapping demand intervals, pi\mbox{[}T+1\mbox{]}\mbox{[}0\mbox{]} equals the exact worst-\/case cost max\+\_\+\{D in U\} Cost(\+X, D) over the continuous uncertainty polytope U \mbox{[}3\mbox{]}.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y) and instance parameters. \\
+\hline
+{\em costs} & Precomputed 4D arc cost tensor from \doxylink{benders__kc_8cpp_a461da89bf1799cc43d6860c14f92bff3}{budget\+\_\+graph\+\_\+cost()}. \\
+\hline
+{\em pi\+\_\+value} & Output 2D table of size \mbox{[}T+2\mbox{]}\mbox{[}Gamma+1\mbox{]} storing longest-\/path potentials pi\mbox{[}t\mbox{]}\mbox{[}j\mbox{]}. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Worst-\/case adversarial objective value ub\+\_\+cost = pi\mbox{[}T+1\mbox{]}\mbox{[}0\mbox{]} (current upper bound UB).
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) \Hypertarget{benders__kc_8cpp_a437eb2a5e2d3fee87a9b16fcc09b4d15}\label{benders__kc_8cpp_a437eb2a5e2d3fee87a9b16fcc09b4d15} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!cumulToStandard@{cumulToStandard}}
+\index{cumulToStandard@{cumulToStandard}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{cumulToStandard()}{cumulToStandard()}}
+{\footnotesize\ttfamily vector$<$ double $>$ cumul\+To\+Standard (\begin{DoxyParamCaption}\item[{const vector$<$ double $>$ \&}]{data }\end{DoxyParamCaption})}
+
+
+
+Converts a cumulative sequence (e.\+g., \$\+D\+\_\+t\$ or \$\+X\+\_\+t\$) back into marginal per-\/period increments (\$d\+\_\+1 = D\+\_\+1\$, \$d\+\_\+t = D\+\_\+t -\/ D\+\_\+\{t-\/1\} for t \texorpdfstring{$>$}{>}= 2\$). 
+
+
+\begin{DoxyParams}{Parameters}
+{\em data} & Cumulative values (size T). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Marginal per-\/period values (size T). @complexity O(\+T) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a7c99c352b1320142dbf2825e81faaf83}\label{benders__kc_8cpp_a7c99c352b1320142dbf2825e81faaf83} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!display\_vector\_double@{display\_vector\_double}}
+\index{display\_vector\_double@{display\_vector\_double}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{display\_vector\_double()}{display\_vector\_double()}}
+{\footnotesize\ttfamily void display\+\_\+vector\+\_\+double (\begin{DoxyParamCaption}\item[{const vector$<$ double $>$ \&}]{v }\end{DoxyParamCaption})}
+
+
+
+Prints a vector of double-\/precision values to stdout. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em v} & Input vector to display. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{benders__kc_8cpp_a29f235a4a378f5656fe7c9459d732b6b}\label{benders__kc_8cpp_a29f235a4a378f5656fe7c9459d732b6b} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!display\_vector\_int@{display\_vector\_int}}
+\index{display\_vector\_int@{display\_vector\_int}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{display\_vector\_int()}{display\_vector\_int()}}
+{\footnotesize\ttfamily void display\+\_\+vector\+\_\+int (\begin{DoxyParamCaption}\item[{const vector$<$ int $>$ \&}]{v }\end{DoxyParamCaption})}
+
+
+
+Prints a vector of integers to stdout. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em v} & Input vector to display. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{benders__kc_8cpp_a53fbf42b415f7df4745c0553f8665426}\label{benders__kc_8cpp_a53fbf42b415f7df4745c0553f8665426} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!duplicate\_instance@{duplicate\_instance}}
+\index{duplicate\_instance@{duplicate\_instance}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{duplicate\_instance()}{duplicate\_instance()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_instance}{Instance}} duplicate\+\_\+instance (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{struct_instance}{Instance}}}]{inst }\end{DoxyParamCaption})}
+
+
+
+Returns a value copy of an \doxylink{struct_instance}{Instance} struct (legacy helper). 
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Source instance. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Copy of inst. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a2b4e2ff2f86bd970fe12e617fd2e79fa}\label{benders__kc_8cpp_a2b4e2ff2f86bd970fe12e617fd2e79fa} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!export\_budget\_graph\_json@{export\_budget\_graph\_json}}
+\index{export\_budget\_graph\_json@{export\_budget\_graph\_json}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{export\_budget\_graph\_json()}{export\_budget\_graph\_json()}}
+{\footnotesize\ttfamily void export\+\_\+budget\+\_\+graph\+\_\+json (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{const vector$<$ vector$<$ double $>$ $>$ \&}]{pi\+\_\+value,  }\item[{const vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ \&}]{costs,  }\item[{const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&}]{arcbool }\end{DoxyParamCaption})}
+
+
+
+Exports the complete budget graph G = (V, A) and highlighted partial subgraph G\textquotesingle{}\textquotesingle{} to a timestamped JSON file under {\ttfamily graph\+\_\+visualization/} for visual inspection. 
+
+Serializes horizon T, budget Gamma, all node potentials pi\mbox{[}t\mbox{]}\mbox{[}b\mbox{]}, and all feasible transitions (source, target, attack type, arc cost, and membership flag {\ttfamily is\+\_\+worst}).
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Current master solution (providing T, Gamma, and Delta\+\_\+t). \\
+\hline
+{\em pi\+\_\+value} & DP node potential matrix pi\mbox{[}t\mbox{]}\mbox{[}b\mbox{]}. \\
+\hline
+{\em costs} & 4D arc cost tensor costs\mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}type\mbox{]}. \\
+\hline
+{\em arcbool} & 4D binary indicator tensor of arcs selected in the partial budget graph.\\
+\hline
+\end{DoxyParams}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) \Hypertarget{benders__kc_8cpp_a94c2643db46c721e2f90f9dcc0c66877}\label{benders__kc_8cpp_a94c2643db46c721e2f90f9dcc0c66877} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!extract\_paths\_dfs@{extract\_paths\_dfs}}
+\index{extract\_paths\_dfs@{extract\_paths\_dfs}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{extract\_paths\_dfs()}{extract\_paths\_dfs()}}
+{\footnotesize\ttfamily void extract\+\_\+paths\+\_\+dfs (\begin{DoxyParamCaption}\item[{int}]{t,  }\item[{int}]{j,  }\item[{const vector$<$ vector$<$ double $>$ $>$ \&}]{pi\+\_\+value,  }\item[{const vector$<$ vector$<$ vector$<$ vector$<$ double $>$ $>$ $>$ $>$ \&}]{costs,  }\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{\mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} \&}]{current\+\_\+path,  }\item[{vector$<$ \mbox{\hyperlink{benders__kc_8cpp_a3a8263c5ad01a9f16dba4ab8fb8ac9f7}{Path}} $>$ \&}]{all\+\_\+paths,  }\item[{int}]{limit\+\_\+number\+\_\+paths,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Recursive Depth-\/\+First Search (DFS) backtracking to extract Bellman-\/optimal paths ending at a given terminal state \$(t, j)\$ in the budget graph DAG. 
+
+Traverses the layered budget graph G backwards from period t down to the unique source \$v\+\_\+0 = (0, 0)\$, following only reachable predecessor states \$(t -\/ 1, i)\$ satisfying the Bellman optimality condition within tolerance eps\+: \$\texorpdfstring{$\vert$}{|}pi\+\_\+\{t, j\} -\/ (pi\+\_\+\{t-\/1, i\} + c\+\_\+\{t-\/1, i, t, j\}\texorpdfstring{$^\wedge$}{\string^}\{(\textbackslash{}text\{type\})\})\texorpdfstring{$\vert$}{|} \texorpdfstring{$<$}{<} eps\$, for both overstocking (type = 0) and backordering (type = 1) transitions. To prevent combinatorial explosion on dense DAGs, exploration is truncated as soon as \texorpdfstring{$\vert$}{|}all\+\_\+paths\texorpdfstring{$\vert$}{|} reaches limit\+\_\+number\+\_\+paths (L).
+
+
+\begin{DoxyParams}{Parameters}
+{\em t} & Current time layer during backtracking (starts at T, terminates at 0). \\
+\hline
+{\em j} & Cumulative uncertainty budget consumed up to period t (\$0 \texorpdfstring{$<$}{<}= j \texorpdfstring{$<$}{<}= \textbackslash{}\+Gamma\$). \\
+\hline
+{\em pi\+\_\+value} & DP longest-\/path potential table \$\textbackslash{}pi\mbox{[}t\mbox{]}\mbox{[}j\mbox{]}\$ from \doxylink{benders__kc_8cpp_af9e557711fb06b2101d0efda6c0233ba}{compute\+\_\+forward\+\_\+dp()}. \\
+\hline
+{\em costs} & 4D arc cost tensor costs\mbox{[}t\mbox{]}\mbox{[}i\mbox{]}\mbox{[}j\mbox{]}\mbox{[}type\mbox{]} from \doxylink{benders__kc_8cpp_a461da89bf1799cc43d6860c14f92bff3}{budget\+\_\+graph\+\_\+cost()}. \\
+\hline
+{\em sol} & Current master solution (providing instance deviations Delta\+\_\+t). \\
+\hline
+{\em current\+\_\+path} & Working stack of \doxylink{struct_arc___decision}{Arc\+\_\+\+Decision} objects along the active recursion branch. \\
+\hline
+{\em all\+\_\+paths} & Output pool collecting extracted chronological paths (t = 1 .. T). \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & Truncation cap L on the total number of extracted paths. \\
+\hline
+{\em eps} & Numerical tolerance for floating-\/point Bellman equality checks.\\
+\hline
+\end{DoxyParams}
+@complexity O(\+L \texorpdfstring{$\ast$}{*} T \texorpdfstring{$\ast$}{*} Gamma) \Hypertarget{benders__kc_8cpp_a42515ce276adfa401c1a050492f3e0b7}\label{benders__kc_8cpp_a42515ce276adfa401c1a050492f3e0b7} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!init\_graph@{init\_graph}}
+\index{init\_graph@{init\_graph}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{init\_graph()}{init\_graph()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ init\+\_\+graph (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_instance}{Instance}} \&}]{inst }\end{DoxyParamCaption})}
+
+
+
+Initializes the nominal partial budget graph G\+\_\+hat (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+5, Alg. 11). 
+
+Activates exclusively the zero-\/deviation path v\+\_\+0 -\/\texorpdfstring{$>$}{>} v\+\_\+\{1,0\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{2,0\} -\/\texorpdfstring{$>$}{>} ... -\/\texorpdfstring{$>$}{>} v\+\_\+\{T,0\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{T+1\}, representing the singleton nominal scenario set U\+\_\+\{G\+\_\+hat\} = \{D\+\_\+hat\}.
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Problem instance (providing T and Gamma). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding G\+\_\+hat. @complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) (dominated by allocation) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a0a5bea3b86813a00c5e5f41aadc3199a}\label{benders__kc_8cpp_a0a5bea3b86813a00c5e5f41aadc3199a} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!init\_graph\_full@{init\_graph\_full}}
+\index{init\_graph\_full@{init\_graph\_full}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{init\_graph\_full()}{init\_graph\_full()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ init\+\_\+graph\+\_\+full (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_instance}{Instance}} \&}]{inst }\end{DoxyParamCaption})}
+
+
+
+Constructs the complete budget graph G = (V, A) containing all feasible arcs (representing the entire integer scenario set U\+\_\+G = U intersect Z\texorpdfstring{$^\wedge$}{\string^}T). 
+
+Useful for solving the monolithic full-\/graph MILP P\textquotesingle{}\+\_\+G directly as a reference benchmark.
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Problem instance (providing T, Gamma, and Delta\+\_\+t). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding the complete budget graph G. @complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_ac7eeed0df70e0e6a94a5c830b2144a2f}\label{benders__kc_8cpp_ac7eeed0df70e0e6a94a5c830b2144a2f} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Main@{KC\_benders\_Main}}
+\index{KC\_benders\_Main@{KC\_benders\_Main}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Main()}{KC\_benders\_Main()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} KC\+\_\+benders\+\_\+\+Main (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{struct_instance}{Instance}}}]{inst,  }\item[{double}]{approx\+\_\+coeff,  }\item[{\mbox{\hyperlink{benders__kc_8cpp_acf6c4a5f61edf9e72b95c3afb1bef99b}{KC\+\_\+\+Method}}}]{method,  }\item[{bool}]{use\+\_\+graph\+\_\+export,  }\item[{int}]{limit\+\_\+number\+\_\+paths,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{double}]{eps,  }\item[{int}]{max\+\_\+iter,  }\item[{int}]{max\+\_\+time\+\_\+s,  }\item[{double}]{p\+\_\+few,  }\item[{bool}]{typed\+\_\+arcs = {\ttfamily false} }\end{DoxyParamCaption})}
+
+
+
+Main iterative loop of the Extended Adversarial Benders / Knowledge Compilation method (BAE / KC; see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+5, Alg. 11; \mbox{[}2\mbox{]}, Alg. 3). 
+
+Algorithm workflow\+:
+\begin{DoxyEnumerate}
+\item Initializes the partial budget graph to the nominal path G\textquotesingle{} \texorpdfstring{$<$}{<}-\/ G\+\_\+hat and solves the initial master MILP P\textquotesingle{}\+\_\+\{G\textquotesingle{}\} to obtain production plan X and lower bound LB = sol.\+obj\+\_\+val.
+\item Dispatches the selected adversarial subproblem ({\ttfamily method}) to compute exact upper bound UB = ub\+\_\+cost and extract a partial budget graph G\textquotesingle{}\textquotesingle{} of worst-\/case / relaxed scenarios.
+\item Checks convergence\+: stops if UB \texorpdfstring{$<$}{<}= LB + benders\+\_\+tol (where benders\+\_\+tol accounts for CPLEX\textquotesingle{}s default 1e-\/4 relative MIP gap) or if Merge(G\textquotesingle{}, G\textquotesingle{}\textquotesingle{}) adds no effective new arc.
+\item Updates G\textquotesingle{} \texorpdfstring{$<$}{<}-\/ Merge(G\textquotesingle{}, G\textquotesingle{}\textquotesingle{}) and re-\/solves P\textquotesingle{}\+\_\+\{G\textquotesingle{}\} until convergence, {\ttfamily max\+\_\+iter}, or {\ttfamily max\+\_\+time\+\_\+s}.
+\end{DoxyEnumerate}
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Problem instance to solve. \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation coefficient tau in \mbox{[}0, 1\mbox{]} (used by KC, KCRDK, KCRDKL, KCOG, KCOGL). \\
+\hline
+{\em method} & Selected KC\+\_\+\+Method extraction heuristic. \\
+\hline
+{\em use\+\_\+graph\+\_\+export} & If true, exports adversarial subgraphs to JSON. \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & DFS truncation limit L (used by DFS-\/based heuristics). \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Path quota N per iteration (used by quota-\/bounded heuristics). \\
+\hline
+{\em eps} & Numerical tolerance for DP Bellman equality checks. \\
+\hline
+{\em max\+\_\+iter} & Safety upper bound on the number of Benders iterations. \\
+\hline
+{\em max\+\_\+time\+\_\+s} & Wall-\/clock timeout in seconds. \\
+\hline
+{\em p\+\_\+few} & Bernoulli probability for Select\+Few (1.\+0 for BAE\+\_\+\+All, 1/T for BAE\+\_\+\+Few). \\
+\hline
+{\em typed\+\_\+arcs} & Passed to KC\+\_\+benders\+\_\+\+Master \& merge\+\_\+budget\+\_\+graph (false = Portoleau \mbox{[}1\mbox{]}). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+\doxylink{struct_benders___result}{Benders\+\_\+\+Result} summarizing iterations, timings, optimal value, and plan X\texorpdfstring{$\ast$}{*}. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_add86ebcccf74209ef786de62172ae879}\label{benders__kc_8cpp_add86ebcccf74209ef786de62172ae879} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Master@{KC\_benders\_Master}}
+\index{KC\_benders\_Master@{KC\_benders\_Master}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Master()}{KC\_benders\_Master()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_solution}{Solution}} KC\+\_\+benders\+\_\+\+Master (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_instance}{Instance}} \&}]{inst,  }\item[{const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&}]{arcsol,  }\item[{bool}]{typed\+\_\+arcs = {\ttfamily false} }\end{DoxyParamCaption})}
+
+
+
+Solves the compact potential-\/based Master MILP P\textquotesingle{}\+\_\+\{G\textquotesingle{}\} for Extended Adversarial Benders / Knowledge Compilation (BAE / KC) on a partial budget graph G\textquotesingle{} = (V, A\textquotesingle{}) (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+2, Eq. 5.\+6–5.13). 
+
+By dualizing the inner adversarial longest-\/path problem on the DAG G\textquotesingle{} = (V, A\textquotesingle{}), the min-\/max problem min\+\_\+\{X in X\+\_\+poly\} max\+\_\+\{D in U\+\_\+\{G\textquotesingle{}\}\} Cost(\+X, D) is reformulated as a single-\/level MILP using node potential variables pi\+\_\+\{t, j\} (representing the longest-\/path cost from v\+\_\+0 to v\+\_\+\{t, j\})\+:
+
+min pi\+\_\+\{T+1, 0\} s.\+t. pi\+\_\+\{t, j\} -\/ pi\+\_\+\{t-\/1, i\} \texorpdfstring{$>$}{>}= cI \texorpdfstring{$\ast$}{*} (X\+\_\+t -\/ (D\+\_\+hat\+\_\+t -\/ (j-\/i))) + cP \texorpdfstring{$\ast$}{*} y\+\_\+t \mbox{[}1 \texorpdfstring{$<$}{<}= t \texorpdfstring{$<$}{<}= T-\/1, a\+\_\+\{t,i,j\} in A\textquotesingle{}\mbox{]} (Eq. 5.\+6) pi\+\_\+\{t, j\} -\/ pi\+\_\+\{t-\/1, i\} \texorpdfstring{$>$}{>}= cB \texorpdfstring{$\ast$}{*} (D\+\_\+hat\+\_\+t + (j-\/i) -\/ X\+\_\+t) + cP \texorpdfstring{$\ast$}{*} y\+\_\+t \mbox{[}1 \texorpdfstring{$<$}{<}= t \texorpdfstring{$<$}{<}= T-\/1, a\+\_\+\{t,i,j\} in A\textquotesingle{}\mbox{]} (Eq. 5.\+7) pi\+\_\+\{T, j\} -\/ pi\+\_\+\{T-\/1, i\} \texorpdfstring{$>$}{>}= cI \texorpdfstring{$\ast$}{*} (X\+\_\+T -\/ (D\+\_\+hat\+\_\+T -\/ (j-\/i))) + cP \texorpdfstring{$\ast$}{*} y\+\_\+T -\/ bP \texorpdfstring{$\ast$}{*} (D\+\_\+hat\+\_\+T -\/ (j-\/i))\mbox{[}t = T, a\+\_\+\{T,i,j\} in A\textquotesingle{}\mbox{]} (Eq. 5.\+8) pi\+\_\+\{T, j\} -\/ pi\+\_\+\{T-\/1, i\} \texorpdfstring{$>$}{>}= cB \texorpdfstring{$\ast$}{*} (D\+\_\+hat\+\_\+T + (j-\/i) -\/ X\+\_\+T) + cP \texorpdfstring{$\ast$}{*} y\+\_\+T -\/ bP \texorpdfstring{$\ast$}{*} X\+\_\+T \mbox{[}t = T, a\+\_\+\{T,i,j\} in A\textquotesingle{}\mbox{]} (Eq. 5.\+9) pi\+\_\+\{T+1, 0\} -\/ pi\+\_\+\{T, i\} \texorpdfstring{$>$}{>}= 0 \mbox{[}active nodes v\+\_\+\{T, i\}\mbox{]} (Eq. 5.\+10) pi\+\_\+\{0, 0\} = 0, pi\+\_\+\{t, j\} in R (Eq. 5.\+11) X\+\_\+t -\/ X\+\_\+\{t-\/1\} \texorpdfstring{$<$}{<}= M \texorpdfstring{$\ast$}{*} y\+\_\+t (t \texorpdfstring{$>$}{>}= 2), X\+\_\+1 \texorpdfstring{$<$}{<}= M \texorpdfstring{$\ast$}{*} y\+\_\+1, M = D\+\_\+hat\+\_\+T + Gamma (Eq. 5.\+12–5.13) 0 \texorpdfstring{$<$}{<}= X\+\_\+t \texorpdfstring{$<$}{<}= X\+\_\+bar\+\_\+t, X\+\_\+t \texorpdfstring{$>$}{>}= X\+\_\+\{t-\/1\}, y\+\_\+t in \{0, 1\}.
+
+Model size\+: O(\texorpdfstring{$\vert$}{|}A\textquotesingle{}\texorpdfstring{$\vert$}{|} + Gamma) constraints, O(\texorpdfstring{$\vert$}{|}A\textquotesingle{}\texorpdfstring{$\vert$}{|} + Gamma) active continuous variables, and O(\+T) binary variables, while encoding a potentially exponential number of scenarios U\+\_\+\{G\textquotesingle{}\}.
+
+Two arc-\/modeling modes are supported via {\ttfamily typed\+\_\+arcs}\+:
+\begin{DoxyItemize}
+\item {\ttfamily typed\+\_\+arcs == false} (default, faithful to Portoleau \mbox{[}1\mbox{]})\+: any active arc (t, i, j) enforces both Eq. (5.\+6)/(5.\+8) (D\+\_\+minus = D\+\_\+hat\+\_\+t -\/ (j-\/i)) and Eq. (5.\+7)/(5.\+9) (D\+\_\+plus = D\+\_\+hat\+\_\+t + (j-\/i)), performing implicit sign factorization (2\texorpdfstring{$^\wedge$}{\string^}k sign combinations per k-\/period attack path).
+\item {\ttfamily typed\+\_\+arcs == true} (ablation mode)\+: enforces only the specific demand realization D\+\_\+minus (Type 0) or D\+\_\+plus (Type 1) recorded in {\ttfamily arcsol}, with both stock and backorder epigraph bounds evaluated at that fixed demand so the master cannot artificially incur negative holding/backorder costs.
+\end{DoxyItemize}
+
+
+\begin{DoxyParams}{Parameters}
+{\em inst} & Problem instance (T, Gamma, costs, nominal demands, deviations, capacities). \\
+\hline
+{\em arcsol} & 4D binary arc tensor encoding the current partial budget graph G\textquotesingle{} = (V, A\textquotesingle{}). \\
+\hline
+{\em typed\+\_\+arcs} & If false, use untyped arcs (Portoleau \mbox{[}1\mbox{]}); if true, enforce Type 0 / Type 1 separately. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Optimal master \doxylink{struct_solution}{Solution} (X, x, Y, and lower bound obj\+\_\+val = pi\+\_\+\{T+1, 0\}).
+\end{DoxyReturn}
+\begin{DoxyNote}{Note}
+Uses identical CPLEX solver settings as BA\+\_\+benders\+\_\+\+Master (default 1e-\/4 MIP gap) to ensure fair runtime and objective comparisons across all methods. 
+\end{DoxyNote}
+\Hypertarget{benders__kc_8cpp_a5e5aaf5b07503d85aafd5dcd605635d2}\label{benders__kc_8cpp_a5e5aaf5b07503d85aafd5dcd605635d2} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem@{KC\_benders\_Subproblem}}
+\index{KC\_benders\_Subproblem@{KC\_benders\_Subproblem}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem()}{KC\_benders\_Subproblem()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{approx\+\_\+coeff,  }\item[{bool}]{use\+\_\+graph\+\_\+export,  }\item[{double \&}]{ub\+\_\+cost,  }\item[{double}]{eps,  }\item[{double}]{p\+\_\+few,  }\item[{mt19937 \&}]{rng }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for Portoleau\textquotesingle{}s Extended Adversarial Benders\+: BAE\+\_\+\+All (KCA) and BAE\+\_\+\+Few (KCF) (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+3 \& 5.\+5.\+2, Alg. 10; \mbox{[}2\mbox{]}, Alg. 2). 
+
+
+\begin{DoxyEnumerate}
+\item Forward pass\+: computes exact longest-\/path potentials pi\mbox{[}t\mbox{]}\mbox{[}j\mbox{]} and worst-\/case cost ub\+\_\+cost = pi\mbox{[}T+1\mbox{]}\mbox{[}0\mbox{]} via \doxylink{benders__kc_8cpp_af9e557711fb06b2101d0efda6c0233ba}{compute\+\_\+forward\+\_\+dp()}.
+\item Terminal relaxation\+: marks terminal nodes (T, i) whose potential satisfies pi\mbox{[}T\mbox{]}\mbox{[}i\mbox{]} \texorpdfstring{$>$}{>}= sub\+\_\+\+OPT -\/ eps, where sub\+\_\+\+OPT = ub\+\_\+cost -\/ (1 -\/ tau) \texorpdfstring{$\ast$}{*} \texorpdfstring{$\vert$}{|}ub\+\_\+cost\texorpdfstring{$\vert$}{|} (signed-\/safe relaxation threshold for tau = approx\+\_\+coeff in \mbox{[}0, 1\mbox{]}), always retaining at least one strictly optimal terminal node to guarantee Benders convergence.
+\item Layer-\/by-\/layer backtracking (t = T down to 1)\+: for each marked node (t, j), collects all Bellman-\/optimal incoming arcs (both Type 0 and Type 1) and selects\+:
+\begin{DoxyItemize}
+\item {\ttfamily Select\+All} (p\+\_\+few \texorpdfstring{$>$}{>}= 1.\+0)\+: every optimal incoming arc (all worst-\/case paths).
+\item {\ttfamily Select\+Few} (p\+\_\+few \texorpdfstring{$<$}{<} 1.\+0, typically p\+\_\+few = 1/T)\+: systematically the first arc, plus each remaining optimal incoming arc independently with Bernoulli probability p\+\_\+few.
+\end{DoxyItemize}
+\end{DoxyEnumerate}
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation parameter tau in \mbox{[}0, 1\mbox{]} (tau = 1 restricts to optimal terminal nodes). \\
+\hline
+{\em use\+\_\+graph\+\_\+export} & If true, exports the budget graph and extracted subgraph to JSON. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost pi\mbox{[}T+1\mbox{]}\mbox{[}0\mbox{]} (UB). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman optimality checks. \\
+\hline
+{\em p\+\_\+few} & Bernoulli arc-\/selection probability (1.\+0 for BAE\+\_\+\+All, 1/T for BAE\+\_\+\+Few). \\
+\hline
+{\em rng} & Mersenne Twister PRNG passed by reference for deterministic reproducibility. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding the extracted partial budget graph G\textquotesingle{}\textquotesingle{}.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) \Hypertarget{benders__kc_8cpp_a38dc3c0620a1be8ea3230dd8fdb6fdbe}\label{benders__kc_8cpp_a38dc3c0620a1be8ea3230dd8fdb6fdbe} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem\_OG@{KC\_benders\_Subproblem\_OG}}
+\index{KC\_benders\_Subproblem\_OG@{KC\_benders\_Subproblem\_OG}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem\_OG()}{KC\_benders\_Subproblem\_OG()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+OG (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{approx\+\_\+coeff,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{bool}]{use\+\_\+graph\+\_\+export,  }\item[{int}]{limit\+\_\+number\+\_\+paths,  }\item[{double \&}]{ub\+\_\+cost,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for KCOG (Knowledge Compilation with Spatial Orthogonality; see \mbox{[}5\mbox{]}, Sec. 5.\+4 \& Annex N). 
+
+Extracts up to N spatially diverse adversarial paths using greedy Max\+Min dispersion\+:
+\begin{DoxyEnumerate}
+\item Extracts P\+\_\+opt via DFS and unconditionally selects P\+\_\+opt\mbox{[}0\mbox{]} (convergence guarantee).
+\item Forms a single combined candidate pool from the remaining optimal paths and DFS-\/extracted strictly suboptimal paths in \mbox{[}sub\+\_\+\+OPT, ub\+\_\+cost).
+\item Iteratively adds the candidate path maximizing its minimum L1 distance to the already selected set\+: argmax\+\_\+\{p in Pool\} min\+\_\+\{s in P\+\_\+sel\} d\+\_\+\+L1(p, s), until \texorpdfstring{$\vert$}{|}\+P\+\_\+sel\texorpdfstring{$\vert$}{|} == N.
+\item Factorizes all selected paths into the partial budget graph {\ttfamily arcbool}.
+\end{DoxyEnumerate}
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation coefficient tau in \mbox{[}0, 1\mbox{]}. \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Strict path quota N per iteration. \\
+\hline
+{\em use\+\_\+graph\+\_\+export} & If true, exports the extracted subgraph to JSON. \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & DFS truncation limit L per pool. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost (UB). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding G\textquotesingle{}\textquotesingle{}.
+\end{DoxyReturn}
+@complexity O(T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2 + L \texorpdfstring{$\ast$}{*} T \texorpdfstring{$\ast$}{*} Gamma + L \texorpdfstring{$\ast$}{*} N\texorpdfstring{$^\wedge$}{\string^}2 \texorpdfstring{$\ast$}{*} T) \Hypertarget{benders__kc_8cpp_aa90833688b4618e3ff43dfa20334ebc8}\label{benders__kc_8cpp_aa90833688b4618e3ff43dfa20334ebc8} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem\_OGL@{KC\_benders\_Subproblem\_OGL}}
+\index{KC\_benders\_Subproblem\_OGL@{KC\_benders\_Subproblem\_OGL}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem\_OGL()}{KC\_benders\_Subproblem\_OGL()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+OGL (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{approx\+\_\+coeff,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{bool}]{use\+\_\+graph\+\_\+export,  }\item[{int}]{limit\+\_\+number\+\_\+paths,  }\item[{double \&}]{ub\+\_\+cost,  }\item[{double}]{eps }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for KCOGL (Lexicographical Spatial Orthogonality; see \mbox{[}5\mbox{]}, Sec. 5.\+5 \& Annex O). 
+
+Refines KCOG with a lexicographical two-\/phase Max\+Min selection strategy so that strictly optimal worst-\/case paths are never discarded in favor of distant suboptimal ones\+:
+\begin{DoxyItemize}
+\item Phase 1\+: selects P\+\_\+opt\mbox{[}0\mbox{]} (convergence guarantee), then applies greedy Max\+Min L1 dispersion exclusively over the remaining optimal pool P\+\_\+opt until \texorpdfstring{$\vert$}{|}\+P\+\_\+sel\texorpdfstring{$\vert$}{|} == N or P\+\_\+opt is empty.
+\item Phase 2\+: only if \texorpdfstring{$\vert$}{|}\+P\+\_\+sel\texorpdfstring{$\vert$}{|} \texorpdfstring{$<$}{<} N, extracts suboptimal paths in \mbox{[}sub\+\_\+\+OPT, ub\+\_\+cost) via DFS and completes P\+\_\+sel via Max\+Min L1 dispersion against the current P\+\_\+sel.
+\end{DoxyItemize}
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation coefficient tau in \mbox{[}0, 1\mbox{]}. \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Strict path quota N per iteration. \\
+\hline
+{\em use\+\_\+graph\+\_\+export} & If true, exports the extracted subgraph to JSON. \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & DFS truncation limit L per pool. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost (UB). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding G\textquotesingle{}\textquotesingle{}.
+\end{DoxyReturn}
+@complexity O(T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2 + L \texorpdfstring{$\ast$}{*} T \texorpdfstring{$\ast$}{*} Gamma + L \texorpdfstring{$\ast$}{*} N\texorpdfstring{$^\wedge$}{\string^}2 \texorpdfstring{$\ast$}{*} T) \Hypertarget{benders__kc_8cpp_a01c5e726a15e583135ee7b05ea9b6a42}\label{benders__kc_8cpp_a01c5e726a15e583135ee7b05ea9b6a42} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem\_RDK@{KC\_benders\_Subproblem\_RDK}}
+\index{KC\_benders\_Subproblem\_RDK@{KC\_benders\_Subproblem\_RDK}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem\_RDK()}{KC\_benders\_Subproblem\_RDK()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+RDK (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{approx\+\_\+coeff,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{bool}]{use\+\_\+graph\+\_\+export,  }\item[{int}]{limit\+\_\+number\+\_\+paths,  }\item[{double \&}]{ub\+\_\+cost,  }\item[{double}]{eps,  }\item[{mt19937 \&}]{rng }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for KCRDK (Knowledge Compilation with Random K paths; see \mbox{[}5\mbox{]}, Sec. 5.\+6). 
+
+Extracts up to N = nb\+\_\+path\+\_\+to\+\_\+select paths into a partial budget graph G\textquotesingle{}\textquotesingle{} as follows\+:
+\begin{DoxyEnumerate}
+\item Runs forward DP to obtain pi\mbox{[}t\mbox{]}\mbox{[}j\mbox{]} and ub\+\_\+cost.
+\item Extracts up to L optimal paths (P\+\_\+opt) via DFS and retains P\+\_\+opt\mbox{[}0\mbox{]} unconditionally to guarantee strict master bound improvement and finite convergence.
+\item Pools remaining optimal paths with DFS-\/extracted strictly suboptimal paths whose terminal cost lies in \mbox{[}sub\+\_\+\+OPT, ub\+\_\+cost), shuffles the combined pool uniformly, and draws up to (N -\/ 1) additional paths.
+\item Encodes the union of arcs of the selected paths into {\ttfamily arcbool}.
+\end{DoxyEnumerate}
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation coefficient tau in \mbox{[}0, 1\mbox{]} defining sub\+\_\+\+OPT. \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Strict path quota N returned to the master per iteration. \\
+\hline
+{\em use\+\_\+graph\+\_\+export} & If true, exports the extracted subgraph to JSON. \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & DFS truncation limit L per candidate pool. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost (UB). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+{\em rng} & Seeded PRNG for reproducible shuffling. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding G\textquotesingle{}\textquotesingle{}.
+\end{DoxyReturn}
+@complexity O(T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2 + L \texorpdfstring{$\ast$}{*} T \texorpdfstring{$\ast$}{*} Gamma) \Hypertarget{benders__kc_8cpp_a6dcc84ae72abae9182516071d5309805}\label{benders__kc_8cpp_a6dcc84ae72abae9182516071d5309805} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem\_RDKL@{KC\_benders\_Subproblem\_RDKL}}
+\index{KC\_benders\_Subproblem\_RDKL@{KC\_benders\_Subproblem\_RDKL}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem\_RDKL()}{KC\_benders\_Subproblem\_RDKL()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+RDKL (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{approx\+\_\+coeff,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{bool}]{use\+\_\+graph\+\_\+export,  }\item[{int}]{limit\+\_\+number\+\_\+paths,  }\item[{double \&}]{ub\+\_\+cost,  }\item[{double}]{eps,  }\item[{mt19937 \&}]{rng }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for KCRDKL (Lexicographical Prioritized Random K; see \mbox{[}5\mbox{]}, Sec. 5.\+6 \& Annex P). 
+
+Serves as the stochastic baseline against KCOGL using the same two-\/tier lexicographical priority\+:
+\begin{DoxyItemize}
+\item Phase 1 (Optimal priority)\+: extracts up to L optimal paths P\+\_\+opt via DFS, shuffles them, and fills up to quota N from P\+\_\+opt first.
+\item Phase 2 (Relaxed completion)\+: only if \texorpdfstring{$\vert$}{|}selected\+\_\+paths\texorpdfstring{$\vert$}{|} \texorpdfstring{$<$}{<} N, extracts suboptimal paths from terminal nodes in \mbox{[}sub\+\_\+\+OPT, ub\+\_\+cost), shuffles them, and completes up to quota N.
+\end{DoxyItemize}
+
+Comparing KCOGL against KCRDKL isolates the value of spatial Max\+Min dispersion over uniform random diversification at identical quota N and cost priority.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em approx\+\_\+coeff} & Relaxation coefficient tau in \mbox{[}0, 1\mbox{]}. \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Strict path quota N per iteration. \\
+\hline
+{\em use\+\_\+graph\+\_\+export} & If true, exports the extracted subgraph to JSON. \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & DFS truncation limit L per pool. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost (UB). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+{\em rng} & Seeded PRNG for reproducible shuffling. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding G\textquotesingle{}\textquotesingle{}.
+\end{DoxyReturn}
+@complexity O(T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2 + L \texorpdfstring{$\ast$}{*} T \texorpdfstring{$\ast$}{*} Gamma) \Hypertarget{benders__kc_8cpp_a13e63313f5a591aaddd8507314a51385}\label{benders__kc_8cpp_a13e63313f5a591aaddd8507314a51385} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem\_Unique\_Dual@{KC\_benders\_Subproblem\_Unique\_Dual}}
+\index{KC\_benders\_Subproblem\_Unique\_Dual@{KC\_benders\_Subproblem\_Unique\_Dual}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem\_Unique\_Dual()}{KC\_benders\_Subproblem\_Unique\_Dual()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+\+Dual (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{eps,  }\item[{double \&}]{ub\+\_\+cost }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for KCUD (Knowledge Compilation with Two Temporally Distant Optimal Paths; see \mbox{[}5\mbox{]}, Sec. 5.\+2 \& Annex K). 
+
+Exploits the DP potential matrix to extract two temporally extreme optimal paths in O(\+T \texorpdfstring{$\ast$}{*} Gamma) without running DFS, and factorizes their shared sub-\/paths directly inside {\ttfamily arcbool}\+:
+\begin{DoxyEnumerate}
+\item Late-\/consumption extreme\+: starts at {\ttfamily start\+\_\+j\+\_\+late} (lowest optimal terminal budget) and scans predecessors upward (i = 0 -\/\texorpdfstring{$>$}{>} current\+\_\+j).
+\item Early-\/consumption extreme\+: starts at {\ttfamily start\+\_\+j\+\_\+early} (highest optimal terminal budget) and scans predecessors downward (i = current\+\_\+j -\/\texorpdfstring{$>$}{>} 0).
+\end{DoxyEnumerate}
+
+Note\+: Both passes are always executed even when {\ttfamily start\+\_\+j\+\_\+late == start\+\_\+j\+\_\+early} (e.\+g., when all optimal scenarios exhaust the full budget Gamma), since distinct extreme paths can still diverge at intermediate periods t \texorpdfstring{$<$}{<} T.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost (UB). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor encoding the union of the two extreme optimal paths.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) for forward DP + O(\+T \texorpdfstring{$\ast$}{*} Gamma) for dual greedy backtracking. \Hypertarget{benders__kc_8cpp_a4049cc22a8886aad7f94d8a16704a1c8}\label{benders__kc_8cpp_a4049cc22a8886aad7f94d8a16704a1c8} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem\_Unique\_early@{KC\_benders\_Subproblem\_Unique\_early}}
+\index{KC\_benders\_Subproblem\_Unique\_early@{KC\_benders\_Subproblem\_Unique\_early}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem\_Unique\_early()}{KC\_benders\_Subproblem\_Unique\_early()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+early (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{eps,  }\item[{double \&}]{ub\+\_\+cost }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for KCU\+\_\+early (Knowledge Compilation with a Unique optimal path, early budget consumption; see \mbox{[}5\mbox{]}, Sec. 5.\+1). 
+
+Symmetric counterpart of KCU\+\_\+late\+: starts from the highest optimal terminal budget j\texorpdfstring{$\ast$}{*} at layer T and scans predecessors in descending order (i = current\+\_\+j -\/\texorpdfstring{$>$}{>} 0), minimizing the budget spent at late periods and pushing uncertainty consumption as early as possible.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost (UB). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor containing the single optimal early-\/consumption path.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) for forward DP + O(\+T \texorpdfstring{$\ast$}{*} Gamma) for greedy backtracking. \Hypertarget{benders__kc_8cpp_ad755c6d919da1f107e626bf742baaa12}\label{benders__kc_8cpp_ad755c6d919da1f107e626bf742baaa12} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!KC\_benders\_Subproblem\_Unique\_late@{KC\_benders\_Subproblem\_Unique\_late}}
+\index{KC\_benders\_Subproblem\_Unique\_late@{KC\_benders\_Subproblem\_Unique\_late}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{KC\_benders\_Subproblem\_Unique\_late()}{KC\_benders\_Subproblem\_Unique\_late()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ KC\+\_\+benders\+\_\+\+Subproblem\+\_\+\+Unique\+\_\+late (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{double}]{eps,  }\item[{double \&}]{ub\+\_\+cost }\end{DoxyParamCaption})}
+
+
+
+Adversarial subproblem for KCU\+\_\+late (Knowledge Compilation with a Unique optimal path, late budget consumption; see \mbox{[}5\mbox{]}, Sec. 5.\+1 \& Annex H). 
+
+Avoids DFS overhead by performing a deterministic greedy backtracking pass from the lowest optimal terminal budget j\texorpdfstring{$\ast$}{*} at layer T. At each period t = T down to 1, it scans feasible predecessors in ascending order (i = 0 -\/\texorpdfstring{$>$}{>} current\+\_\+j), picking the smallest valid i. This maximizes the jump (current\+\_\+j -\/ i) at late periods, concentrating uncertainty expenditure as late as possible in the planning horizon.
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed master production plan (X, Y). \\
+\hline
+{\em eps} & Numerical tolerance for Bellman equality checks. \\
+\hline
+{\em ub\+\_\+cost} & Output reference receiving the exact worst-\/case cost (UB). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+4D binary arc tensor containing the single optimal late-\/consumption path.
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) for forward DP + O(\+T \texorpdfstring{$\ast$}{*} Gamma) for greedy backtracking. \Hypertarget{benders__kc_8cpp_aa9dc61e3b008ae53ebf643c66ac78ead}\label{benders__kc_8cpp_aa9dc61e3b008ae53ebf643c66ac78ead} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!list\_dir@{list\_dir}}
+\index{list\_dir@{list\_dir}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{list\_dir()}{list\_dir()}}
+{\footnotesize\ttfamily vector$<$ string $>$ list\+\_\+dir (\begin{DoxyParamCaption}\item[{const char \texorpdfstring{$\ast$}{*}}]{path }\end{DoxyParamCaption})}
+
+
+
+Lists and lexicographically sorts all directory entries under {\ttfamily path} (POSIX {\ttfamily dirent}). 
+
+Sorting ensures deterministic instance processing order across runs and filesystems.
+
+
+\begin{DoxyParams}{Parameters}
+{\em path} & Null-\/terminated filesystem directory path. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Sorted vector of entry names (including "{}."{} and "{}.."{}, filtered by caller). 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_ac0f2228420376f4db7e1274f2b41667c}\label{benders__kc_8cpp_ac0f2228420376f4db7e1274f2b41667c} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!main@{main}}
+\index{main@{main}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{main()}{main()}}
+{\footnotesize\ttfamily int main (\begin{DoxyParamCaption}\item[{int}]{argc,  }\item[{const char \texorpdfstring{$\ast$}{*}}]{argv\mbox{[}$\,$\mbox{]} }\end{DoxyParamCaption})}
+
+
+
+Experimental benchmark driver comparing standard Adversarial Benders (BA, BAO) and Extended Adversarial Benders / Knowledge Compilation (BAE / KC) heuristics. 
+
+Workflow\+:
+\begin{DoxyEnumerate}
+\item Configures experiment parameters (N = nb\+\_\+path\+\_\+to\+\_\+select, L = limit\+\_\+number\+\_\+paths, eps, tau, Gamma sweep, typed vs untyped KC ablation flag, and export/\+Monte Carlo toggles).
+\item Creates a timestamped output directory under {\ttfamily ./results/} and opens pairwise CSVs, master/subproblem timing breakdown CSV, global stats CSV, and convergence validation log.
+\item Iterates over all instance files in {\ttfamily ./toy\+\_\+instances/} (or {\ttfamily ./hand\+\_\+benders\+\_\+instances/parsed\+\_\+instances/}) and uncertainty budgets Gamma in \{1, 21, 41, 61, 81, 101\}.
+\item Executes all 14 methods (plus optional typed KC ablations), cross-\/validates every objective value against the BA reference within tolerance {\ttfamily val\+\_\+tol}, and writes CSV logs.
+\item Optionally evaluates the final instance\textquotesingle{}s robust production plans via 10,000-\/scenario Monte Carlo simulation to certify empirical stability (WCS \texorpdfstring{$<$}{<}= TWC).
+\end{DoxyEnumerate}
+
+
+\begin{DoxyParams}{Parameters}
+{\em argc} & Command-\/line argument count (unused; parameters are configured directly below). \\
+\hline
+{\em argv} & Command-\/line argument vector (unused). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+0 on normal completion, -\/1 if no instance file is found. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_ac319fbffd63f9ce42b2f37e4d704ec87}\label{benders__kc_8cpp_ac319fbffd63f9ce42b2f37e4d704ec87} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!merge\_budget\_graph@{merge\_budget\_graph}}
+\index{merge\_budget\_graph@{merge\_budget\_graph}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{merge\_budget\_graph()}{merge\_budget\_graph()}}
+{\footnotesize\ttfamily vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ merge\+\_\+budget\+\_\+graph (\begin{DoxyParamCaption}\item[{const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&}]{arcbool1,  }\item[{const vector$<$ vector$<$ vector$<$ vector$<$ int $>$ $>$ $>$ $>$ \&}]{arcbool2,  }\item[{bool \&}]{added\+\_\+new\+\_\+arc,  }\item[{bool}]{typed\+\_\+arcs = {\ttfamily false} }\end{DoxyParamCaption})}
+
+
+
+Computes the union (Merge) of two partial budget graphs G\textquotesingle{} = (V, A\textquotesingle{}) and G\textquotesingle{}\textquotesingle{} = (V, A\textquotesingle{}\textquotesingle{})\+: Merge(G\textquotesingle{}, G\textquotesingle{}\textquotesingle{}) = (V, A\textquotesingle{} union A\textquotesingle{}\textquotesingle{}) (see \mbox{[}1\mbox{]}, Sec. 5.\+4.\+4). 
+
+Merging two partial budget graphs factorizes shared sub-\/paths and may recombine paths across shared intermediate nodes, yielding \$\texorpdfstring{$\vert$}{|}\+U\+\_\+\{Merge(G\textquotesingle{}, G\textquotesingle{}\textquotesingle{})\}\texorpdfstring{$\vert$}{|} \texorpdfstring{$>$}{>}= \texorpdfstring{$\vert$}{|}\+U\+\_\+\{G\textquotesingle{}\}\texorpdfstring{$\vert$}{|} + \texorpdfstring{$\vert$}{|}\+U\+\_\+\{G\textquotesingle{}\textquotesingle{}\}\texorpdfstring{$\vert$}{|}\$ without altering correctness or finite termination of Extended Adversarial Benders \mbox{[}1\mbox{]}.
+
+Also sets {\ttfamily added\+\_\+new\+\_\+arc = true} iff at least one arc on layers t in \{1, ..., T\} genuinely introduces a new constraint into KC\+\_\+benders\+\_\+\+Master (respecting {\ttfamily typed\+\_\+arcs}), which serves as a safeguard against numerical cycling near optimality.
+
+
+\begin{DoxyParams}{Parameters}
+{\em arcbool1} & Existing master partial budget graph G\textquotesingle{}. \\
+\hline
+{\em arcbool2} & Newly extracted adversarial partial budget graph G\textquotesingle{}\textquotesingle{}. \\
+\hline
+{\em added\+\_\+new\+\_\+arc} & Output flag set to true iff G\textquotesingle{}\textquotesingle{} contributes at least one effective new arc. \\
+\hline
+{\em typed\+\_\+arcs} & If true, Type 0 and Type 1 arcs are tracked distinctly; if false (Portoleau \mbox{[}1\mbox{]}), an arc (t, i, j) is already covered whenever either type was previously active. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Merged 4D binary arc tensor representing (V, A\textquotesingle{} union A\textquotesingle{}\textquotesingle{}).
+\end{DoxyReturn}
+@complexity O(\+T \texorpdfstring{$\ast$}{*} Gamma\texorpdfstring{$^\wedge$}{\string^}2) \Hypertarget{benders__kc_8cpp_a651d8e47449cdda3c3c5bae6011839b0}\label{benders__kc_8cpp_a651d8e47449cdda3c3c5bae6011839b0} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!objective\_value@{objective\_value}}
+\index{objective\_value@{objective\_value}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{objective\_value()}{objective\_value()}}
+{\footnotesize\ttfamily double objective\+\_\+value (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{const vector$<$ double $>$ \&}]{Dt }\end{DoxyParamCaption})}
+
+
+
+Evaluates the exact total cost Cost(\+X, D) of a production plan (X, Y) under a given cumulative demand scenario D = (D\+\_\+1, ..., D\+\_\+T) (see \mbox{[}1\mbox{]}, Sec. 5.\+1 \& 5.\+3.\+1)\+: Cost(\+X, D) = sum\+\_\+\{t=1\}\texorpdfstring{$^\wedge$}{\string^}T \mbox{[} max(cI \texorpdfstring{$\ast$}{*} (X\+\_\+t -\/ D\+\_\+t), cB \texorpdfstring{$\ast$}{*} (D\+\_\+t -\/ X\+\_\+t)) + cP \texorpdfstring{$\ast$}{*} y\+\_\+t \mbox{]} -\/ bP \texorpdfstring{$\ast$}{*} min(\+D\+\_\+\+T, X\+\_\+\+T). 
+
+Since selling price bP is stationary and cumulative sales satisfy \$\textbackslash{}sum\+\_\+\{t=1\}\texorpdfstring{$^\wedge$}{\string^}T s\+\_\+t = \textbackslash{}min(D\+\_\+T, X\+\_\+T)\$, the total revenue term simplifies to -\/bP \texorpdfstring{$\ast$}{*} min(\+D\+\_\+\+T, X\+\_\+\+T).
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Production plan (X, Y) and stationary cost parameters. \\
+\hline
+{\em Dt} & Cumulative demand realization D = (D\+\_\+1, ..., D\+\_\+T) (size T). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Exact scalar objective value (penalties + setups -\/ sales revenue). @complexity O(\+T) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_af59b4d7a1c1322becf17f1299fc984a4}\label{benders__kc_8cpp_af59b4d7a1c1322becf17f1299fc984a4} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!print\_monte\_carlo@{print\_monte\_carlo}}
+\index{print\_monte\_carlo@{print\_monte\_carlo}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{print\_monte\_carlo()}{print\_monte\_carlo()}}
+{\footnotesize\ttfamily void print\+\_\+monte\+\_\+carlo (\begin{DoxyParamCaption}\item[{const string \&}]{name,  }\item[{const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&}]{res,  }\item[{int}]{num\+\_\+scenarios }\end{DoxyParamCaption})}
+
+
+
+Runs Monte Carlo empirical validation on a method\textquotesingle{}s final robust plan X\texorpdfstring{$\ast$}{*} and prints a formatted statistical report (EAC\+\_\+hat, std\+\_\+dev, 95\% CI, WCS vs TWC) to stdout. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em name} & Method label displayed in the header. \\
+\hline
+{\em res} & \doxylink{struct_benders___result}{Benders\+\_\+\+Result} containing the optimal robust solution X\texorpdfstring{$\ast$}{*} and TWC. \\
+\hline
+{\em num\+\_\+scenarios} & Number of Monte Carlo scenarios N\+\_\+\+MC. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{benders__kc_8cpp_ab54be32d522c08cd97e37629d69e3497}\label{benders__kc_8cpp_ab54be32d522c08cd97e37629d69e3497} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!read\_hand\_instance@{read\_hand\_instance}}
+\index{read\_hand\_instance@{read\_hand\_instance}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{read\_hand\_instance()}{read\_hand\_instance()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_instance}{Instance}} read\+\_\+hand\+\_\+instance (\begin{DoxyParamCaption}\item[{string}]{filename,  }\item[{int}]{budget }\end{DoxyParamCaption})}
+
+
+
+Reads the small hand-\/worked didactic instance used to trace and verify Adversarial Benders iterations analytically (see \mbox{[}5\mbox{]}, Annex T). 
+
+Fixes stationary costs (cI = 1, cB = 2, cP = 0, bP = 10), deviations (Delta\+\_\+1 = 1, Delta\+\_\+t = 2 for t \texorpdfstring{$>$}{>}= 2), and cumulative capacity bounds X\+\_\+bar\+\_\+t = D\+\_\+hat\+\_\+t.
+
+
+\begin{DoxyParams}{Parameters}
+{\em filename} & Path to the parsed didactic instance file. \\
+\hline
+{\em budget} & Global uncertainty budget Gamma (typically Gamma = 2). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Populated \doxylink{struct_instance}{Instance} struct. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a862c4086131a31bee0fc25897ef91559}\label{benders__kc_8cpp_a862c4086131a31bee0fc25897ef91559} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!read\_instance\_psplib@{read\_instance\_psplib}}
+\index{read\_instance\_psplib@{read\_instance\_psplib}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{read\_instance\_psplib()}{read\_instance\_psplib()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_instance}{Instance}} read\+\_\+instance\+\_\+psplib (\begin{DoxyParamCaption}\item[{string}]{filename,  }\item[{int}]{budget }\end{DoxyParamCaption})}
+
+
+
+Reads a multi-\/product CSPLib/\+PSPLib-\/formatted lot-\/sizing instance and aggregates all products into a single-\/item CLSP with fixed default cost parameters. 
+
+Sets cI = 3, cB = 6, cP = 3, bP = 10, and Delta\+\_\+t = floor(D\+\_\+hat\+\_\+t / 2). Note\+: cumulative capacity bounds inst.\+X are not populated by this reader.
+
+
+\begin{DoxyParams}{Parameters}
+{\em filename} & Path to the instance text file. \\
+\hline
+{\em budget} & Global uncertainty budget Gamma. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Populated \doxylink{struct_instance}{Instance} struct. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_acab92c4cf114194a8a658d2c12f92c8e}\label{benders__kc_8cpp_acab92c4cf114194a8a658d2c12f92c8e} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!read\_instance\_py@{read\_instance\_py}}
+\index{read\_instance\_py@{read\_instance\_py}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{read\_instance\_py()}{read\_instance\_py()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_instance}{Instance}} read\+\_\+instance\+\_\+py (\begin{DoxyParamCaption}\item[{string}]{filename,  }\item[{int}]{budget }\end{DoxyParamCaption})}
+
+
+
+Reads a synthetic lot-\/sizing instance generated by {\ttfamily \doxylink{generate__random__instances_8py}{generate\+\_\+random\+\_\+instances.\+py}}. 
+
+File format\+:
+\begin{DoxyItemize}
+\item Line 1\+: T (number of periods)
+\item Line 2\+: nb\+Prod (number of product references, aggregated into a single item as in \mbox{[}1\mbox{]})
+\item Next nb\+Prod lines\+: marginal demand matrix (nb\+Prod x T)
+\item Next line\+: stationary costs (cI, cB, cP, bP)
+\item Next line\+: cumulative capacity bounds X\+\_\+bar\+\_\+t (length T)
+\item Optional final line\+: pre-\/generated maximum deviations Delta\+\_\+t (length T), independent of Gamma
+\end{DoxyItemize}
+
+If the optional Delta\+\_\+t line is absent (legacy instance files), a deterministic fallback draws integer deviations Delta\+\_\+t uniformly in \mbox{[}0, max\+\_\+delta\mbox{]} using a filename-\/seeded PRNG, enforcing the non-\/overlapping interval condition (see \mbox{[}2, 3\mbox{]})\+: D\+\_\+hat\+\_\+t + Delta\+\_\+t \texorpdfstring{$<$}{<}= D\+\_\+hat\+\_\+\{t+1\} -\/ Delta\+\_\+\{t+1\} (forall t in \{1, ..., T-\/1\}), which guarantees monotonicity (D\+\_\+t \texorpdfstring{$<$}{<}= D\+\_\+\{t+1\}) for every path in the budget graph G.
+
+
+\begin{DoxyParams}{Parameters}
+{\em filename} & Path to the generated instance text file. \\
+\hline
+{\em budget} & Global uncertainty budget Gamma. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Populated \doxylink{struct_instance}{Instance} struct. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_ae224c8f4d1ebeab685120885d867650d}\label{benders__kc_8cpp_ae224c8f4d1ebeab685120885d867650d} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!read\_instance\_randomized@{read\_instance\_randomized}}
+\index{read\_instance\_randomized@{read\_instance\_randomized}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{read\_instance\_randomized()}{read\_instance\_randomized()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_instance}{Instance}} read\+\_\+instance\+\_\+randomized (\begin{DoxyParamCaption}\item[{string}]{filename,  }\item[{int}]{budget,  }\item[{double}]{read\+\_\+instance\+\_\+rd\+\_\+lb,  }\item[{double}]{read\+\_\+instance\+\_\+rd\+\_\+ub }\end{DoxyParamCaption})}
+
+
+
+Reads a base demand file and randomizes costs, capacities, and local uncertainty bounds on the fly (alternative to Python pre-\/generation). 
+
+Draws stationary costs uniformly in \mbox{[}10, 19\mbox{]} (following \mbox{[}1\mbox{]}, Sec. 5.\+5.\+1), cumulative capacities in \mbox{[}ub \texorpdfstring{$\ast$}{*} D\+\_\+hat\+\_\+t, (ub + lb) \texorpdfstring{$\ast$}{*} D\+\_\+hat\+\_\+t\mbox{]}, and non-\/overlapping deviations Delta\+\_\+t ensuring D\+\_\+hat\+\_\+t + Delta\+\_\+t \texorpdfstring{$<$}{<}= D\+\_\+hat\+\_\+\{t+1\} -\/ Delta\+\_\+\{t+1\}.
+
+
+\begin{DoxyParams}{Parameters}
+{\em filename} & Path to the base demand file. \\
+\hline
+{\em budget} & Global uncertainty budget Gamma. \\
+\hline
+{\em read\+\_\+instance\+\_\+rd\+\_\+lb} & Relative width parameter for cumulative capacity sampling. \\
+\hline
+{\em read\+\_\+instance\+\_\+rd\+\_\+ub} & Relative base fraction for cumulative capacity sampling. \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Populated randomized \doxylink{struct_instance}{Instance} struct. 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_a65bda4342e88c2e9fa016ba4becaf07d}\label{benders__kc_8cpp_a65bda4342e88c2e9fa016ba4becaf07d} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!run\_monte\_carlo@{run\_monte\_carlo}}
+\index{run\_monte\_carlo@{run\_monte\_carlo}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{run\_monte\_carlo()}{run\_monte\_carlo()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_monte_carlo___result}{Monte\+Carlo\+\_\+\+Result}} run\+\_\+monte\+\_\+carlo (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_solution}{Solution}} \&}]{sol,  }\item[{int}]{num\+\_\+scenarios }\end{DoxyParamCaption})}
+
+
+
+Validates the empirical robustness and economic stability of a fixed production plan X\texorpdfstring{$\ast$}{*} via Monte Carlo simulation over {\ttfamily num\+\_\+scenarios} random realizations D in U (see \mbox{[}5\mbox{]}, Sec. 6.\+4). 
+
+For each simulated scenario k in \{1, ..., N\+\_\+\+MC\}\+:
+\begin{DoxyItemize}
+\item Period indices are randomly shuffled (using a fixed seed 42 for reproducibility) so that the global budget Gamma is not systematically depleted during early periods.
+\item For each period t in shuffled order, a continuous perturbation is drawn uniformly in \mbox{[}-\/max\+\_\+var, +max\+\_\+var\mbox{]}, where max\+\_\+var = min(Delta\+\_\+t, Gamma -\/ budget\+\_\+used).
+\item Under the non-\/overlapping interval property (D\+\_\+hat\+\_\+t + Delta\+\_\+t \texorpdfstring{$<$}{<}= D\+\_\+hat\+\_\+\{t+1\} -\/ Delta\+\_\+\{t+1\}), every generated scenario D satisfies D in U (including monotonicity D\+\_\+t \texorpdfstring{$<$}{<}= D\+\_\+\{t+1\}).
+\end{DoxyItemize}
+
+Computes the empirical mean cost (EAC\+\_\+hat), standard deviation (sigma\+\_\+hat), 95\% confidence interval via the Central Limit Theorem and Slutsky\textquotesingle{}s theorem (EAC\+\_\+hat +/-\/ 1.\+96 \texorpdfstring{$\ast$}{*} sigma\+\_\+hat / sqrt(\+N\+\_\+\+MC)), and the worst-\/case simulated cost (WCS), which must satisfy WCS \texorpdfstring{$<$}{<}= TWC (Benders guarantee).
+
+
+\begin{DoxyParams}{Parameters}
+{\em sol} & Fixed robust production plan X\texorpdfstring{$\ast$}{*} to evaluate. \\
+\hline
+{\em num\+\_\+scenarios} & Number of i.\+i.\+d. random demand scenarios N\+\_\+\+MC (e.\+g., 10,000). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+\doxylink{struct_monte_carlo___result}{Monte\+Carlo\+\_\+\+Result} containing EAC\+\_\+hat, sigma\+\_\+hat, 95\% CI, and WCS. @complexity O(\+N\+\_\+\+MC \texorpdfstring{$\ast$}{*} T) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_ab16ebf5e113767501b68dd4ef6f838bf}\label{benders__kc_8cpp_ab16ebf5e113767501b68dd4ef6f838bf} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!scenario\_exists@{scenario\_exists}}
+\index{scenario\_exists@{scenario\_exists}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{scenario\_exists()}{scenario\_exists()}}
+{\footnotesize\ttfamily bool scenario\+\_\+exists (\begin{DoxyParamCaption}\item[{const vector$<$ vector$<$ double $>$ $>$ \&}]{scenarios,  }\item[{const vector$<$ double $>$ \&}]{cand,  }\item[{double}]{tol = {\ttfamily 1e-\/4} }\end{DoxyParamCaption})}
+
+
+
+Checks whether a cumulative demand scenario vector is already present in a scenario list U within L\+\_\+infinity tolerance {\ttfamily tol} (used for deduplication / anti-\/cycling in BA \& BAO). 
+
+
+\begin{DoxyParams}{Parameters}
+{\em scenarios} & Existing list of cumulative demand scenarios U. \\
+\hline
+{\em cand} & Candidate cumulative demand scenario D = (D\+\_\+1, ..., D\+\_\+T). \\
+\hline
+{\em tol} & Element-\/wise equality tolerance (default 1e-\/4). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+true if an identical scenario already exists in {\ttfamily scenarios}, false otherwise. @complexity O(\texorpdfstring{$\vert$}{|}\+U\texorpdfstring{$\vert$}{|} \texorpdfstring{$\ast$}{*} T) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_af323840132e6c0b76aadfff9419b62dc}\label{benders__kc_8cpp_af323840132e6c0b76aadfff9419b62dc} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!standardToCumul@{standardToCumul}}
+\index{standardToCumul@{standardToCumul}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{standardToCumul()}{standardToCumul()}}
+{\footnotesize\ttfamily vector$<$ double $>$ standard\+To\+Cumul (\begin{DoxyParamCaption}\item[{const vector$<$ double $>$ \&}]{data }\end{DoxyParamCaption})}
+
+
+
+Converts a marginal per-\/period sequence (e.\+g., \$d\+\_\+t\$ or \$x\+\_\+t\$) into its cumulative prefix-\/sum sequence (\$\+D\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t d\+\_\+k\$ or \$\+X\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t x\+\_\+k)\$. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em data} & Marginal per-\/period values (size T). \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+Cumulative values (size T). @complexity O(\+T) 
+\end{DoxyReturn}
+\Hypertarget{benders__kc_8cpp_ac0fb87dc056315e4776c4d48fee6c00e}\label{benders__kc_8cpp_ac0fb87dc056315e4776c4d48fee6c00e} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!write\_pair\_csv@{write\_pair\_csv}}
+\index{write\_pair\_csv@{write\_pair\_csv}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{write\_pair\_csv()}{write\_pair\_csv()}}
+{\footnotesize\ttfamily void write\+\_\+pair\+\_\+csv (\begin{DoxyParamCaption}\item[{ofstream \&}]{out,  }\item[{const string \&}]{nameA,  }\item[{const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&}]{resA,  }\item[{const string \&}]{nameB,  }\item[{const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&}]{resB,  }\item[{int}]{Gamma,  }\item[{int}]{tau,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{int}]{limit\+\_\+number\+\_\+paths }\end{DoxyParamCaption})}
+
+
+
+Appends a pairwise comparison block (two rows\+: Method A and Method B) to a CSV file. 
+
+Columns written\+: Method, Gamma, tau, nb\+\_\+path\+\_\+to\+\_\+select, limit\+\_\+number\+\_\+paths, iter, time, time\+\_\+master, time\+\_\+subproblem
+
+
+\begin{DoxyParams}{Parameters}
+{\em out} & Open output CSV stream. \\
+\hline
+{\em nameA} & Label of first method. \\
+\hline
+{\em resA} & \doxylink{struct_benders___result}{Benders\+\_\+\+Result} of first method. \\
+\hline
+{\em nameB} & Label of second method. \\
+\hline
+{\em resB} & \doxylink{struct_benders___result}{Benders\+\_\+\+Result} of second method. \\
+\hline
+{\em Gamma} & Uncertainty budget Gamma. \\
+\hline
+{\em tau} & Relaxation threshold percentage (0 .. 100). \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Path quota N. \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & DFS truncation cap L. \\
+\hline
+\end{DoxyParams}
+\Hypertarget{benders__kc_8cpp_a10bd5a7ac52713ade567baf8ff0e24e4}\label{benders__kc_8cpp_a10bd5a7ac52713ade567baf8ff0e24e4} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!write\_stats\_row@{write\_stats\_row}}
+\index{write\_stats\_row@{write\_stats\_row}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{write\_stats\_row()}{write\_stats\_row()}}
+{\footnotesize\ttfamily void write\+\_\+stats\+\_\+row (\begin{DoxyParamCaption}\item[{ofstream \&}]{out,  }\item[{const string \&}]{name,  }\item[{const \mbox{\hyperlink{struct_benders___result}{Benders\+\_\+\+Result}} \&}]{res,  }\item[{int}]{Gamma,  }\item[{int}]{tau,  }\item[{int}]{nb\+\_\+path\+\_\+to\+\_\+select,  }\item[{int}]{limit\+\_\+number\+\_\+paths }\end{DoxyParamCaption})}
+
+
+
+Appends a single summary row to the global statistics CSV file ({\ttfamily \texorpdfstring{$\ast$}{*}\+\_\+stats.csv}). 
+
+Columns written\+: Method, Gamma, tau, nb\+\_\+path\+\_\+to\+\_\+select, limit\+\_\+number\+\_\+paths, time, iter
+
+
+\begin{DoxyParams}{Parameters}
+{\em out} & Open output CSV stream. \\
+\hline
+{\em name} & Method label. \\
+\hline
+{\em res} & \doxylink{struct_benders___result}{Benders\+\_\+\+Result} of the method. \\
+\hline
+{\em Gamma} & Uncertainty budget Gamma. \\
+\hline
+{\em tau} & Relaxation threshold percentage (0 .. 100). \\
+\hline
+{\em nb\+\_\+path\+\_\+to\+\_\+select} & Path quota N. \\
+\hline
+{\em limit\+\_\+number\+\_\+paths} & DFS truncation cap L. \\
+\hline
+\end{DoxyParams}
+
+
+\doxysubsection{Variable Documentation}
+\Hypertarget{benders__kc_8cpp_a74603f4785c8e4a3606478368c2503c7}\label{benders__kc_8cpp_a74603f4785c8e4a3606478368c2503c7} 
+\index{benders\_kc.cpp@{benders\_kc.cpp}!NEG\_INF@{NEG\_INF}}
+\index{NEG\_INF@{NEG\_INF}!benders\_kc.cpp@{benders\_kc.cpp}}
+\doxysubsubsection{\texorpdfstring{NEG\_INF}{NEG\_INF}}
+{\footnotesize\ttfamily const double NEG\+\_\+\+INF = -\/1e18}
+
+
+
+Sentinel value representing negative infinity for unreachable nodes in the longest-\/path dynamic programming table on the budget graph DAG. 
+

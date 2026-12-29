@@ -1,0 +1,69 @@
+\doxysection{Solution Struct Reference}
+\hypertarget{struct_solution}{}\label{struct_solution}\index{Solution@{Solution}}
+
+
+Production plan returned by a Benders master problem (BA or KC).  
+
+
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{struct_instance}{Instance}} \mbox{\hyperlink{struct_solution_a16d1f6cc1050cb9739102db5bbebadf5}{inst}}
+\begin{DoxyCompactList}\small\item\em Copy of the underlying problem instance. \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_solution_a53e48df4fab8b271cee6c001d87aab05}{Xt}}
+\begin{DoxyCompactList}\small\item\em Cumulative production plan \$\+X\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t x\+\_\+k\$ (size T) \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_solution_a1e9d2d3f91e4fc80379eec076d76ce75}{xt}}
+\begin{DoxyCompactList}\small\item\em Marginal production quantities \$x\+\_\+t = X\+\_\+t -\/ X\+\_\+\{t-\/1\}\$ (size T) \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_solution_a1f92cbf0bbebbb9602bf5aa7fa4a71bd}{obj\+\_\+val}}
+\begin{DoxyCompactList}\small\item\em \$ (1 iff production occurs at t, size T) \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Production plan returned by a Benders master problem (BA or KC). 
+
+\doxysubsection{Member Data Documentation}
+\Hypertarget{struct_solution_a16d1f6cc1050cb9739102db5bbebadf5}\label{struct_solution_a16d1f6cc1050cb9739102db5bbebadf5} 
+\index{Solution@{Solution}!inst@{inst}}
+\index{inst@{inst}!Solution@{Solution}}
+\doxysubsubsection{\texorpdfstring{inst}{inst}}
+{\footnotesize\ttfamily \mbox{\hyperlink{struct_instance}{Instance}} Solution\+::inst}
+
+
+
+Copy of the underlying problem instance. 
+
+\Hypertarget{struct_solution_a1f92cbf0bbebbb9602bf5aa7fa4a71bd}\label{struct_solution_a1f92cbf0bbebbb9602bf5aa7fa4a71bd} 
+\index{Solution@{Solution}!obj\_val@{obj\_val}}
+\index{obj\_val@{obj\_val}!Solution@{Solution}}
+\doxysubsubsection{\texorpdfstring{obj\_val}{obj\_val}}
+{\footnotesize\ttfamily double Solution\+::obj\+\_\+val}
+
+
+
+\$ (1 iff production occurs at t, size T) 
+
+Optimal master objective value (current lower bound LB) \Hypertarget{struct_solution_a53e48df4fab8b271cee6c001d87aab05}\label{struct_solution_a53e48df4fab8b271cee6c001d87aab05} 
+\index{Solution@{Solution}!Xt@{Xt}}
+\index{Xt@{Xt}!Solution@{Solution}}
+\doxysubsubsection{\texorpdfstring{Xt}{Xt}}
+{\footnotesize\ttfamily vector$<$double$>$ Solution\+::\+Xt}
+
+
+
+Cumulative production plan \$\+X\+\_\+t = \textbackslash{}sum\+\_\+\{k=1\}\texorpdfstring{$^\wedge$}{\string^}t x\+\_\+k\$ (size T) 
+
+\Hypertarget{struct_solution_a1e9d2d3f91e4fc80379eec076d76ce75}\label{struct_solution_a1e9d2d3f91e4fc80379eec076d76ce75} 
+\index{Solution@{Solution}!xt@{xt}}
+\index{xt@{xt}!Solution@{Solution}}
+\doxysubsubsection{\texorpdfstring{xt}{xt}}
+{\footnotesize\ttfamily vector$<$double$>$ Solution\+::xt}
+
+
+
+Marginal production quantities \$x\+\_\+t = X\+\_\+t -\/ X\+\_\+\{t-\/1\}\$ (size T) 
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{benders__kc_8cpp}{benders\+\_\+kc.\+cpp}}\end{DoxyCompactItemize}

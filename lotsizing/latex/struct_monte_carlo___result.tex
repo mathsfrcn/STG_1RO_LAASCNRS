@@ -1,0 +1,81 @@
+\doxysection{Monte\+Carlo\+\_\+\+Result Struct Reference}
+\hypertarget{struct_monte_carlo___result}{}\label{struct_monte_carlo___result}\index{MonteCarlo\_Result@{MonteCarlo\_Result}}
+
+
+Statistical summary produced by Monte Carlo robustness validation (see \mbox{[}5\mbox{]}, Sec. 6.\+4).  
+
+
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+double \mbox{\hyperlink{struct_monte_carlo___result_a1ddd293b94d7d58048779ebea78bec6e}{mean\+\_\+cost}}
+\begin{DoxyCompactList}\small\item\em Empirical expected average cost (EAC\+\_\+hat) over N\+\_\+\+MC scenarios. \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_monte_carlo___result_a2efbd2532da9d9a0f8a282d8574d7ec3}{std\+\_\+dev}}
+\begin{DoxyCompactList}\small\item\em Empirical standard deviation (sigma\+\_\+hat) of simulated costs. \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_monte_carlo___result_a99edcde05043da249dccc07116f9ceeb}{ci\+\_\+lower}}
+\begin{DoxyCompactList}\small\item\em Lower bound of the 95\% confidence interval (CLT / Slutsky) \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_monte_carlo___result_a461f5f434a7c8b61cf6e040f43470f93}{ci\+\_\+upper}}
+\begin{DoxyCompactList}\small\item\em Upper bound of the 95\% confidence interval (CLT / Slutsky) \end{DoxyCompactList}\item 
+double \mbox{\hyperlink{struct_monte_carlo___result_a9aa0ca911bc3bc35a56bf07fe4b39818}{worst\+\_\+case\+\_\+simulated}}
+\begin{DoxyCompactList}\small\item\em Maximum cost observed across all simulated scenarios (WCS \texorpdfstring{$<$}{<}= TWC) \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Statistical summary produced by Monte Carlo robustness validation (see \mbox{[}5\mbox{]}, Sec. 6.\+4). 
+
+\doxysubsection{Member Data Documentation}
+\Hypertarget{struct_monte_carlo___result_a99edcde05043da249dccc07116f9ceeb}\label{struct_monte_carlo___result_a99edcde05043da249dccc07116f9ceeb} 
+\index{MonteCarlo\_Result@{MonteCarlo\_Result}!ci\_lower@{ci\_lower}}
+\index{ci\_lower@{ci\_lower}!MonteCarlo\_Result@{MonteCarlo\_Result}}
+\doxysubsubsection{\texorpdfstring{ci\_lower}{ci\_lower}}
+{\footnotesize\ttfamily double Monte\+Carlo\+\_\+\+Result\+::ci\+\_\+lower}
+
+
+
+Lower bound of the 95\% confidence interval (CLT / Slutsky) 
+
+\Hypertarget{struct_monte_carlo___result_a461f5f434a7c8b61cf6e040f43470f93}\label{struct_monte_carlo___result_a461f5f434a7c8b61cf6e040f43470f93} 
+\index{MonteCarlo\_Result@{MonteCarlo\_Result}!ci\_upper@{ci\_upper}}
+\index{ci\_upper@{ci\_upper}!MonteCarlo\_Result@{MonteCarlo\_Result}}
+\doxysubsubsection{\texorpdfstring{ci\_upper}{ci\_upper}}
+{\footnotesize\ttfamily double Monte\+Carlo\+\_\+\+Result\+::ci\+\_\+upper}
+
+
+
+Upper bound of the 95\% confidence interval (CLT / Slutsky) 
+
+\Hypertarget{struct_monte_carlo___result_a1ddd293b94d7d58048779ebea78bec6e}\label{struct_monte_carlo___result_a1ddd293b94d7d58048779ebea78bec6e} 
+\index{MonteCarlo\_Result@{MonteCarlo\_Result}!mean\_cost@{mean\_cost}}
+\index{mean\_cost@{mean\_cost}!MonteCarlo\_Result@{MonteCarlo\_Result}}
+\doxysubsubsection{\texorpdfstring{mean\_cost}{mean\_cost}}
+{\footnotesize\ttfamily double Monte\+Carlo\+\_\+\+Result\+::mean\+\_\+cost}
+
+
+
+Empirical expected average cost (EAC\+\_\+hat) over N\+\_\+\+MC scenarios. 
+
+\Hypertarget{struct_monte_carlo___result_a2efbd2532da9d9a0f8a282d8574d7ec3}\label{struct_monte_carlo___result_a2efbd2532da9d9a0f8a282d8574d7ec3} 
+\index{MonteCarlo\_Result@{MonteCarlo\_Result}!std\_dev@{std\_dev}}
+\index{std\_dev@{std\_dev}!MonteCarlo\_Result@{MonteCarlo\_Result}}
+\doxysubsubsection{\texorpdfstring{std\_dev}{std\_dev}}
+{\footnotesize\ttfamily double Monte\+Carlo\+\_\+\+Result\+::std\+\_\+dev}
+
+
+
+Empirical standard deviation (sigma\+\_\+hat) of simulated costs. 
+
+\Hypertarget{struct_monte_carlo___result_a9aa0ca911bc3bc35a56bf07fe4b39818}\label{struct_monte_carlo___result_a9aa0ca911bc3bc35a56bf07fe4b39818} 
+\index{MonteCarlo\_Result@{MonteCarlo\_Result}!worst\_case\_simulated@{worst\_case\_simulated}}
+\index{worst\_case\_simulated@{worst\_case\_simulated}!MonteCarlo\_Result@{MonteCarlo\_Result}}
+\doxysubsubsection{\texorpdfstring{worst\_case\_simulated}{worst\_case\_simulated}}
+{\footnotesize\ttfamily double Monte\+Carlo\+\_\+\+Result\+::worst\+\_\+case\+\_\+simulated}
+
+
+
+Maximum cost observed across all simulated scenarios (WCS \texorpdfstring{$<$}{<}= TWC) 
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{benders__kc_8cpp}{benders\+\_\+kc.\+cpp}}\end{DoxyCompactItemize}

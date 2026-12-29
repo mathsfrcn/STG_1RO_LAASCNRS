@@ -1,0 +1,93 @@
+\doxysection{Arc\+\_\+\+Decision Struct Reference}
+\hypertarget{struct_arc___decision}{}\label{struct_arc___decision}\index{Arc\_Decision@{Arc\_Decision}}
+
+
+Directed arc decision (\$v\+\_\+\{t-\/1, i\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{t, j\}\$) in the layered budget graph \$G = (V, A)\$.  
+
+
+\doxysubsubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+bool \mbox{\hyperlink{struct_arc___decision_af6eb0d3289b4dedc94853b1035520c71}{operator==}} (const \mbox{\hyperlink{struct_arc___decision}{Arc\+\_\+\+Decision}} \&other) const
+\begin{DoxyCompactList}\small\item\em Equality operator used for deduplicating paths and candidate filtering. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+int \mbox{\hyperlink{struct_arc___decision_a4439d24923037b20275e0df3aa86efee}{t}}
+\begin{DoxyCompactList}\small\item\em Target time layer t in \{1, ..., T\}. \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_arc___decision_abfe8b4cae55df9672acd527d9562c09c}{i}}
+\begin{DoxyCompactList}\small\item\em Cumulative budget consumed up to period t -\/ 1 (\$0 \texorpdfstring{$<$}{<}= i \texorpdfstring{$<$}{<}= \textbackslash{}\+Gamma\$) \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_arc___decision_af2c503854af615c50b4745e05a99ed72}{j}}
+\begin{DoxyCompactList}\small\item\em Cumulative budget consumed up to period t (\$i \texorpdfstring{$<$}{<}= j \texorpdfstring{$<$}{<}= \textbackslash{}\+Gamma\$) \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_arc___decision_a36c02212bfc8758d73c810a5fecbdd5a}{type}}
+\begin{DoxyCompactList}\small\item\em Attack type\+: 0 = overstocking (downward shift), 1 = backordering (upward shift) \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Directed arc decision (\$v\+\_\+\{t-\/1, i\} -\/\texorpdfstring{$>$}{>} v\+\_\+\{t, j\}\$) in the layered budget graph \$G = (V, A)\$. 
+
+Each transition consumes (j -\/ i) units of uncertainty budget at period t in \{1, ..., T\}, subject to \$0 \texorpdfstring{$<$}{<}= j -\/ i \texorpdfstring{$<$}{<}= \textbackslash{}\+Delta\+\_\+t\$, and specifies the adversarial attack direction\+:
+\begin{DoxyItemize}
+\item type == 0 (overstocking attack)\+: downward demand shift D\+\_\+t = D\+\_\+hat\+\_\+t -\/ (j -\/ i)
+\item type == 1 (backordering attack)\+: upward demand shift D\+\_\+t = D\+\_\+hat\+\_\+t + (j -\/ i) 
+\end{DoxyItemize}
+
+\doxysubsection{Member Function Documentation}
+\Hypertarget{struct_arc___decision_af6eb0d3289b4dedc94853b1035520c71}\label{struct_arc___decision_af6eb0d3289b4dedc94853b1035520c71} 
+\index{Arc\_Decision@{Arc\_Decision}!operator==@{operator==}}
+\index{operator==@{operator==}!Arc\_Decision@{Arc\_Decision}}
+\doxysubsubsection{\texorpdfstring{operator==()}{operator==()}}
+{\footnotesize\ttfamily bool Arc\+\_\+\+Decision\+::operator== (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_arc___decision}{Arc\+\_\+\+Decision}} \&}]{other }\end{DoxyParamCaption}) const\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+Equality operator used for deduplicating paths and candidate filtering. 
+
+
+
+\doxysubsection{Member Data Documentation}
+\Hypertarget{struct_arc___decision_abfe8b4cae55df9672acd527d9562c09c}\label{struct_arc___decision_abfe8b4cae55df9672acd527d9562c09c} 
+\index{Arc\_Decision@{Arc\_Decision}!i@{i}}
+\index{i@{i}!Arc\_Decision@{Arc\_Decision}}
+\doxysubsubsection{\texorpdfstring{i}{i}}
+{\footnotesize\ttfamily int Arc\+\_\+\+Decision\+::i}
+
+
+
+Cumulative budget consumed up to period t -\/ 1 (\$0 \texorpdfstring{$<$}{<}= i \texorpdfstring{$<$}{<}= \textbackslash{}\+Gamma\$) 
+
+\Hypertarget{struct_arc___decision_af2c503854af615c50b4745e05a99ed72}\label{struct_arc___decision_af2c503854af615c50b4745e05a99ed72} 
+\index{Arc\_Decision@{Arc\_Decision}!j@{j}}
+\index{j@{j}!Arc\_Decision@{Arc\_Decision}}
+\doxysubsubsection{\texorpdfstring{j}{j}}
+{\footnotesize\ttfamily int Arc\+\_\+\+Decision\+::j}
+
+
+
+Cumulative budget consumed up to period t (\$i \texorpdfstring{$<$}{<}= j \texorpdfstring{$<$}{<}= \textbackslash{}\+Gamma\$) 
+
+\Hypertarget{struct_arc___decision_a4439d24923037b20275e0df3aa86efee}\label{struct_arc___decision_a4439d24923037b20275e0df3aa86efee} 
+\index{Arc\_Decision@{Arc\_Decision}!t@{t}}
+\index{t@{t}!Arc\_Decision@{Arc\_Decision}}
+\doxysubsubsection{\texorpdfstring{t}{t}}
+{\footnotesize\ttfamily int Arc\+\_\+\+Decision\+::t}
+
+
+
+Target time layer t in \{1, ..., T\}. 
+
+\Hypertarget{struct_arc___decision_a36c02212bfc8758d73c810a5fecbdd5a}\label{struct_arc___decision_a36c02212bfc8758d73c810a5fecbdd5a} 
+\index{Arc\_Decision@{Arc\_Decision}!type@{type}}
+\index{type@{type}!Arc\_Decision@{Arc\_Decision}}
+\doxysubsubsection{\texorpdfstring{type}{type}}
+{\footnotesize\ttfamily int Arc\+\_\+\+Decision\+::type}
+
+
+
+Attack type\+: 0 = overstocking (downward shift), 1 = backordering (upward shift) 
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{benders__kc_8cpp}{benders\+\_\+kc.\+cpp}}\end{DoxyCompactItemize}

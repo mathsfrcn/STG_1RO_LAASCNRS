@@ -1,0 +1,118 @@
+\doxysection{Instance\+\_\+\+ADV Struct Reference}
+\hypertarget{struct_instance___a_d_v}{}\label{struct_instance___a_d_v}\index{Instance\_ADV@{Instance\_ADV}}
+
+
+Input structure for the adversarial subproblem (Adv) for a fixed production plan.  
+
+
+\doxysubsubsection*{Public Attributes}
+\begin{DoxyCompactItemize}
+\item 
+int \mbox{\hyperlink{struct_instance___a_d_v_a130790f25985aedcb5889e2a89ea2ff9}{T}}
+\item 
+int \mbox{\hyperlink{struct_instance___a_d_v_ac0ce618867f38dcef4f4f8785e5a1a67}{cI}}
+\item 
+int \mbox{\hyperlink{struct_instance___a_d_v_a4c7dacab0c5ea0525670a9d72fb67225}{cB}}
+\item 
+int \mbox{\hyperlink{struct_instance___a_d_v_a985c4942d1215fc7990662f3c67e897b}{cP}}
+\item 
+int \mbox{\hyperlink{struct_instance___a_d_v_abf97573a07534c080e429bcbc8bfdd4a}{bP}}
+\begin{DoxyCompactList}\small\item\em Horizon and stationary cost parameters. \end{DoxyCompactList}\item 
+int \mbox{\hyperlink{struct_instance___a_d_v_a3af6b766eea118dcd5adc77fdf3027ab}{Gamma}}
+\begin{DoxyCompactList}\small\item\em Global uncertainty budget Gamma. \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_instance___a_d_v_a106b2bee009079688b1438faf8d25481}{deltat}}
+\begin{DoxyCompactList}\small\item\em Local maximum deviations \$\textbackslash{}\+Delta\+\_\+t\$ (size T) \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_instance___a_d_v_ab1e039d0a278919681e2b452e3883728}{Xt}}
+\begin{DoxyCompactList}\small\item\em Fixed cumulative production plan \$\+X\+\_\+t\$ (size T) \end{DoxyCompactList}\item 
+vector$<$ double $>$ \mbox{\hyperlink{struct_instance___a_d_v_aa0de9de375ab83baa4da8ec86b8c922c}{xt}}
+\begin{DoxyCompactList}\small\item\em Fixed marginal production plan \$x\+\_\+t\$ (size T) \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+Input structure for the adversarial subproblem (Adv) for a fixed production plan. 
+
+\begin{DoxyNote}{Note}
+Retained for structural symmetry with \doxylink{struct_solution___a_d_v}{Solution\+\_\+\+ADV}; current subproblems take \doxylink{struct_solution}{Solution} directly. 
+\end{DoxyNote}
+
+
+\doxysubsection{Member Data Documentation}
+\Hypertarget{struct_instance___a_d_v_abf97573a07534c080e429bcbc8bfdd4a}\label{struct_instance___a_d_v_abf97573a07534c080e429bcbc8bfdd4a} 
+\index{Instance\_ADV@{Instance\_ADV}!bP@{bP}}
+\index{bP@{bP}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{bP}{bP}}
+{\footnotesize\ttfamily int Instance\+\_\+\+ADV\+::bP}
+
+
+
+Horizon and stationary cost parameters. 
+
+\Hypertarget{struct_instance___a_d_v_a4c7dacab0c5ea0525670a9d72fb67225}\label{struct_instance___a_d_v_a4c7dacab0c5ea0525670a9d72fb67225} 
+\index{Instance\_ADV@{Instance\_ADV}!cB@{cB}}
+\index{cB@{cB}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{cB}{cB}}
+{\footnotesize\ttfamily int Instance\+\_\+\+ADV\+::cB}
+
+\Hypertarget{struct_instance___a_d_v_ac0ce618867f38dcef4f4f8785e5a1a67}\label{struct_instance___a_d_v_ac0ce618867f38dcef4f4f8785e5a1a67} 
+\index{Instance\_ADV@{Instance\_ADV}!cI@{cI}}
+\index{cI@{cI}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{cI}{cI}}
+{\footnotesize\ttfamily int Instance\+\_\+\+ADV\+::cI}
+
+\Hypertarget{struct_instance___a_d_v_a985c4942d1215fc7990662f3c67e897b}\label{struct_instance___a_d_v_a985c4942d1215fc7990662f3c67e897b} 
+\index{Instance\_ADV@{Instance\_ADV}!cP@{cP}}
+\index{cP@{cP}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{cP}{cP}}
+{\footnotesize\ttfamily int Instance\+\_\+\+ADV\+::cP}
+
+\Hypertarget{struct_instance___a_d_v_a106b2bee009079688b1438faf8d25481}\label{struct_instance___a_d_v_a106b2bee009079688b1438faf8d25481} 
+\index{Instance\_ADV@{Instance\_ADV}!deltat@{deltat}}
+\index{deltat@{deltat}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{deltat}{deltat}}
+{\footnotesize\ttfamily vector$<$double$>$ Instance\+\_\+\+ADV\+::deltat}
+
+
+
+Local maximum deviations \$\textbackslash{}\+Delta\+\_\+t\$ (size T) 
+
+\Hypertarget{struct_instance___a_d_v_a3af6b766eea118dcd5adc77fdf3027ab}\label{struct_instance___a_d_v_a3af6b766eea118dcd5adc77fdf3027ab} 
+\index{Instance\_ADV@{Instance\_ADV}!Gamma@{Gamma}}
+\index{Gamma@{Gamma}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{Gamma}{Gamma}}
+{\footnotesize\ttfamily int Instance\+\_\+\+ADV\+::\+Gamma}
+
+
+
+Global uncertainty budget Gamma. 
+
+\Hypertarget{struct_instance___a_d_v_a130790f25985aedcb5889e2a89ea2ff9}\label{struct_instance___a_d_v_a130790f25985aedcb5889e2a89ea2ff9} 
+\index{Instance\_ADV@{Instance\_ADV}!T@{T}}
+\index{T@{T}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{T}{T}}
+{\footnotesize\ttfamily int Instance\+\_\+\+ADV\+::T}
+
+\Hypertarget{struct_instance___a_d_v_ab1e039d0a278919681e2b452e3883728}\label{struct_instance___a_d_v_ab1e039d0a278919681e2b452e3883728} 
+\index{Instance\_ADV@{Instance\_ADV}!Xt@{Xt}}
+\index{Xt@{Xt}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{Xt}{Xt}}
+{\footnotesize\ttfamily vector$<$double$>$ Instance\+\_\+\+ADV\+::\+Xt}
+
+
+
+Fixed cumulative production plan \$\+X\+\_\+t\$ (size T) 
+
+\Hypertarget{struct_instance___a_d_v_aa0de9de375ab83baa4da8ec86b8c922c}\label{struct_instance___a_d_v_aa0de9de375ab83baa4da8ec86b8c922c} 
+\index{Instance\_ADV@{Instance\_ADV}!xt@{xt}}
+\index{xt@{xt}!Instance\_ADV@{Instance\_ADV}}
+\doxysubsubsection{\texorpdfstring{xt}{xt}}
+{\footnotesize\ttfamily vector$<$double$>$ Instance\+\_\+\+ADV\+::xt}
+
+
+
+Fixed marginal production plan \$x\+\_\+t\$ (size T) 
+
+
+
+The documentation for this struct was generated from the following file\+:\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{benders__kc_8cpp}{benders\+\_\+kc.\+cpp}}\end{DoxyCompactItemize}
