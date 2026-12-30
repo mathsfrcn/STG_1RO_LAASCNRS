@@ -15,9 +15,10 @@
              `read_instance_py()` in `benders_kc.cpp`. Each instance models an
              aggregated multi-product demand profile over T planning periods
              (optionally with periodic peak/off-peak seasonality), stationary cost
-             parameters (cI, cB, cP, bP), cumulative production capacity bounds X_bar_t,
-             and pre-computed local uncertainty deviations Delta_t satisfying the
-             non-overlapping interval condition:
+             parameters (cI, cB, cP, bP), per-period marginal production capacity
+             bounds C_t (following the standard CLSP formulation of Bitran & Yanasse
+             and Portoleau et al. [2]), and pre-computed local uncertainty deviations
+             Delta_t satisfying the non-overlapping interval condition:
                  D_hat_t + Delta_t <= D_hat_{t+1} - Delta_{t+1}   (forall t < T),
              which guarantees cumulative demand monotonicity (D_t <= D_{t+1}) for
              every path in the adversarial budget graph G = (V, A) [1, 2, 3].
@@ -40,7 +41,7 @@ Line 1              : T (number of planning periods)
 Line 2              : nb_items (number of product references, aggregated in C++)
 Lines 3 .. 2+M      : Marginal demand matrix (M x T, space-separated integers)
 Line 3+M            : Stationary costs: cI cB cP bP (space-separated integers)
-Line 4+M            : Cumulative capacity upper bounds X_bar_1 ... X_bar_T
+Line 4+M            : Per-period marginal capacity upper bounds C_1 ... C_T
 Line 5+M            : Local uncertainty bounds Delta_1 ... Delta_T (independent of Gamma)
 =====================================================================================
 """
@@ -76,9 +77,11 @@ def generate_random_instance(
          cI ~ U(1, 10) + margin_settings (truncated to int), and draws backorder penalty cB,
          fixed setup cost cP, and unit selling price bP independently in [cI/2, 3*cI/2]
          (following the relative cost scaling of Portoleau et al. [2]).
-      3. **Cumulative capacity bounds**: For each period t, draws X_bar_t uniformly in
-         [int(ub * D_hat_t), int(ub * D_hat_t) + int(lb * D_hat_t)] (e.g., [0.8 D_hat_t, 1.2 D_hat_t]
-         for lb=0.4, ub=0.8).
+      3. **Marginal production capacity bounds (CLSP)**: For each period t, draws the
+         per-period production capacity C_t uniformly in
+         [int(ub * d_hat_t), int(ub * d_hat_t) + int(lb * d_hat_t)]
+         (e.g., [0.8 * d_hat_t, 1.2 * d_hat_t] for lb=0.4, ub=0.8, matching ROADEF 2022 [2]).
+         In the master MILP, this enforces 0 <= X_t - X_{t-1} <= C_t * y_t.
       4. **Non-overlapping uncertainty bounds Delta_t**: Draws integer Delta_t uniformly in
          [0, max_delta_t] where max_delta_t = floor(min(d_hat_t, d_hat_{t+1}) / 2) for interior
          periods. Because Delta_t + Delta_{t+1} <= d_hat_{t+1} = D_hat_{t+1} - D_hat_t, the
@@ -106,9 +109,9 @@ def generate_random_instance(
     timespan_period : int
         Duration (in periods) of each seasonal half-cycle (e.g., 13 weeks = 1 quarter).
     read_instance_rd_lb : float
-        Relative width factor A/D_hat_t for the cumulative capacity sampling interval.
+        Relative width factor A/d_hat_t for the marginal capacity sampling interval.
     read_instance_rd_ub : float
-        Relative lower-bound factor B/D_hat_t for the cumulative capacity sampling interval.
+        Relative lower-bound factor B/d_hat_t for the marginal capacity sampling interval.
     """
     with open(file_path, 'w') as f:
         # Header: planning horizon T and number of product references
@@ -161,20 +164,21 @@ def generate_random_instance(
         f.write(f"{cI} {cB} {cP} {bP}\n")
 
         # -------------------------------------------------------------------------
-        # 3. Cumulative production capacity upper bounds X_bar_t
-        #    Drawn uniformly in [int(ub * D_hat_t), int(ub * D_hat_t) + int(lb * D_hat_t)]
+        # 3. Per-period marginal production capacity upper bounds C_t (CLSP, ROADEF 2022 [2])
+        #    Drawn uniformly in [int(ub * d_hat_t), int(ub * d_hat_t) + int(lb * d_hat_t)]
+        #    Enforces 0 <= x_t = X_t - X_{t-1} <= C_t * y_t in both BA and KC masters.
         # -------------------------------------------------------------------------
-        X = np.zeros(nb_periods, dtype=int)
+        C = np.zeros(nb_periods, dtype=int)
         
         for t in range(nb_periods):
-            if Dt[t] == 0:
-                X[t] = 0
+            if dt[t] == 0:
+                C[t] = 0
             else:
-                A = int(read_instance_rd_lb * Dt[t])
-                B = read_instance_rd_ub * Dt[t]
-                X[t] = random.randint(int(B), int(B) + A)
+                A = int(read_instance_rd_lb * dt[t])
+                B = int(read_instance_rd_ub * dt[t])
+                C[t] = random.randint(B, B + A)
         
-        f.write(" ".join(map(str, X)) + "\n")
+        f.write(" ".join(map(str, C)) + "\n")
 
         # -------------------------------------------------------------------------
         # 4. Pre-computed local uncertainty deviations Delta_t (independent of Gamma)
@@ -278,7 +282,7 @@ nb_periods: int            = 52     # Planning horizon T = 52 weeks (1 year)
 nb_items: int              = 30     # Number of aggregated product references
 margin_settings: int       = 10     # Holding cost cI drawn in [margin_settings + 1, margin_settings + 10)
 demand_prob: float         = 0.7    # Peak-period Bernoulli demand probability (off-peak = 1 - demand_prob)
-read_instance_rd_lb: float = 0.4    # Relative width A/D_hat_t (yields [0.8 * D_hat_t, 1.2 * D_hat_t] with ub = 0.8)
-read_instance_rd_ub: float = 0.8    # Relative lower bound B/D_hat_t of cumulative production capacity
+read_instance_rd_lb: float = 0.4    # Relative width A/d_hat_t (yields [0.8 * d_hat_t, 1.2 * d_hat_t] with ub = 0.8)
+read_instance_rd_ub: float = 0.8    # Relative lower bound B/d_hat_t of per-period marginal production capacity
 
 main(outdir, nb_instances, nb_periods, nb_items, margin_settings, demand_prob, use_periodicity, start_in_period, timespan_period, read_instance_rd_lb, read_instance_rd_ub)

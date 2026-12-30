@@ -79,6 +79,7 @@
 #include <iostream>
 #include <filesystem>
 #include <queue>
+#include <set>
 #include <numeric>
 #include <functional>
 
@@ -91,6 +92,40 @@ namespace fs = std::filesystem;
  *        in the longest-path dynamic programming table on the budget graph DAG.
  */
 const double NEG_INF = -1e18;
+
+/**
+ * @brief CPLEX solver configuration shared identically by BA and KC masters
+ *        for reproducible, unbiased scientific benchmarking.
+ */
+const int    CPLEX_THREADS = 1;       ///< Single-threaded execution to eliminate multi-thread timing noise
+const double CPLEX_MIP_GAP = 1e-5;    ///< Tight relative MIP optimality tolerance
+
+/**
+ * @brief Computes the Benders convergence tolerance consistent with CPLEX's relative MIPGap.
+ * @param obj_val Current master objective value (LB).
+ * @return        Absolute convergence tolerance for UB <= LB + tol.
+ */
+double compute_benders_tol(double obj_val){
+	return max(1e-3, 2.0 * CPLEX_MIP_GAP * max(1.0, abs(obj_val)));
+}
+
+/**
+ * @brief Computes the translation-invariant relaxation threshold for suboptimal scenario pools:
+ *            C_relax = LB + tau * (UB - LB) = UB - (1 - tau) * max(0, UB - LB).
+ *
+ * This threshold is invariant to large additive constants such as cumulative sales revenue (-bP * D_hat_T), 
+ * guaranteeing that for any tau in (0, 1], every retained terminal node strictly violates the current 
+ * master lower bound LB.
+ *
+ * @param lb_cost Current master objective value (LB).
+ * @param ub_cost Exact adversarial worst-case cost (UB).
+ * @param tau     Relaxation parameter in [0, 1] (tau = 1 retains only optimal terminal nodes).
+ * @return        Relaxation threshold C_relax in [LB, UB] (or UB if UB <= LB).
+ */
+double compute_relaxation_bound(double lb_cost, double ub_cost, double tau){
+	double gap = max(0.0, ub_cost - lb_cost);
+	return ub_cost - (1.0 - tau) * gap;
+}
 
 // =====================================================================================
 // ================================= DATA STRUCTURES ===================================
@@ -113,7 +148,7 @@ struct Instance{
 	vector<double> deltat;  ///< Maximum cumulative demand deviation $\Delta_t >= 0$ at each period (size T)
 	vector<double> Dt;      ///< Nominal cumulative demand $D_hat_t = \sum_{k=1}^t d_hat_k$ (size T)
 	vector<double> dt;      ///< Nominal marginal demand d_hat_t per period (size T)
-	vector<double> X;       ///< Cumulative production capacity upper bounds X_bar_t (size T)
+	vector<double> cap;     ///< Per-period marginal production capacity upper bounds C_t (size T, CLSP)
 };
 
 /**
@@ -177,6 +212,14 @@ struct Arc_Decision{
 	/// Equality operator used for deduplicating paths and candidate filtering.
 	bool operator == (const Arc_Decision& other) const{
 		return (t == other.t && i == other.i && j == other.j && type == other.type);
+	}
+
+	/// Strict weak ordering used for fast O(log L) path deduplication in std::set<Path>.
+	bool operator < (const Arc_Decision& other) const{
+		if(t != other.t) return t < other.t;
+		if(i != other.i) return i < other.i;
+		if(j != other.j) return j < other.j;
+		return type < other.type;
 	}
 };
 
@@ -266,64 +309,138 @@ int calculate_L1_distance(const Path& pathA, const Path& pathB){
  * Traverses the layered budget graph G backwards from period t down to the unique source
  * $v_0 = (0, 0)$, following only reachable predecessor states $(t - 1, i)$ satisfying the
  * Bellman optimality condition within tolerance eps:
- *     $|pi_{t, j} - (pi_{t-1, i} + c_{t-1, i, t, j}^{(\text{type})})| < eps$,
- * for both overstocking (type = 0) and backordering (type = 1) transitions.
- * To prevent combinatorial explosion on dense DAGs, exploration is truncated as soon as
- * |all_paths| reaches limit_number_paths (L).
+ *     $|pi_{t, j} - (pi_{t-1, i} + c_{t-1, i, t, j}^{(\text{type})})| < eps$.
  *
- * @param t                  Current time layer during backtracking (starts at T, terminates at 0).
- * @param j                  Cumulative uncertainty budget consumed up to period t ($0 <= j <= \Gamma$).
- * @param pi_value           DP longest-path potential table $\pi[t][j]$ from compute_forward_dp().
- * @param costs              4D arc cost tensor costs[t][i][j][type] from budget_graph_cost().
- * @param sol                Current master solution (providing instance deviations Delta_t).
- * @param current_path       Working stack of Arc_Decision objects along the active recursion branch.
- * @param all_paths          Output pool collecting extracted chronological paths (t = 1 .. T).
- * @param limit_number_paths Truncation cap L on the total number of extracted paths.
- * @param eps                Numerical tolerance for floating-point Bellman equality checks.
- *
- * @complexity               O(L * T * Gamma)
+ * Key safeguards:
+ *   - Zero-deviation deduplication (`j == i`): when no budget is consumed at period t
+ *     ($D_t^- = D_t^+ = \hat{D}_t$), Type 0 and Type 1 represent the exact same scenario;
+ *     only a single branch is taken to prevent $2^T$ duplicate clone explosion.
+ *   - Multi-order traversal (`order_mode`): supports ascending (`0`: late bias),
+ *     descending (`1`: early bias), and shuffled (`2`: interior DAG coverage) predecessor order.
+ *   - Exact deduplication & bounded work: uses `seen_paths` and a leaf-visit cap
+ *     `visits_remaining` to guarantee unique paths in O(L * T * Gamma).
  */
 void extract_paths_dfs(
-			int t,                                                  
+			int t,
 			int j,
 			const vector<vector<double> >& pi_value,
 			const vector<vector<vector<vector<double> > > >& costs,
 			const Solution& sol,
 			Path& current_path,
 			vector<Path>& all_paths,
-			int limit_number_paths,
-			double eps){
-	
-	if((int)all_paths.size() >= limit_number_paths){
+			set<Path>& seen_paths,
+			int target_limit,
+			double eps,
+			int order_mode,
+			mt19937* rng_ptr,
+			int& visits_remaining){
+
+	if((int)all_paths.size() >= target_limit || visits_remaining <= 0){
 		return;
 	}
 
 	// Base case: reached source node v_0 = (0, 0); reverse branch to restore chronological order (1 .. T)
 	if(t == 0){
+		visits_remaining--;
 		Path reversed_path = current_path;
 		reverse(reversed_path.begin(), reversed_path.end());
-		all_paths.push_back(reversed_path);
+		if(seen_paths.insert(reversed_path).second){
+			all_paths.push_back(reversed_path);
+		}
 		return;
 	}
 
-	// Explore feasible predecessor budgets i at layer t - 1 (at t = 1, only source i = 0 exists)
+	// Collect feasible Bellman-optimal predecessor transitions
 	int i_end = (t == 1) ? 0 : j;
-	for(int i = 0; i <= i_end; i++){
-		if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
-		if(j <= i + sol.inst.deltat[t-1]){
-			if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps){	// Type 0: overstocking
-				Arc_Decision arc = {t, i, j, 0};
-				current_path.push_back(arc);
-				extract_paths_dfs(t-1, i, pi_value, costs, sol, current_path, all_paths, limit_number_paths, eps);
-				current_path.pop_back();
+	vector<pair<int, int> > branches;
+	if(order_mode == 1){
+		for(int i = i_end; i >= 0; i--){
+			if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
+			if(j <= i + sol.inst.deltat[t-1]){
+				bool match0 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps);
+				bool match1 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps);
+				if(match0) branches.push_back({i, 0});
+				if(match1 && !(j == i && match0)) branches.push_back({i, 1});
 			}
-			
-			if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps){	// Type 1: backordering
-				Arc_Decision arc = {t, i, j, 1};
-				current_path.push_back(arc);
-				extract_paths_dfs(t-1, i, pi_value, costs, sol, current_path, all_paths, limit_number_paths, eps);
-				current_path.pop_back();
+		}
+	} else{
+		for(int i = 0; i <= i_end; i++){
+			if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
+			if(j <= i + sol.inst.deltat[t-1]){
+				bool match0 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps);
+				bool match1 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps);
+				if(match0) branches.push_back({i, 0});
+				if(match1 && !(j == i && match0)) branches.push_back({i, 1});
 			}
+		}
+		if(order_mode == 2 && rng_ptr != nullptr && branches.size() > 1){
+			shuffle(branches.begin(), branches.end(), *rng_ptr);
+		}
+	}
+
+	for(const auto& br : branches){
+		if((int)all_paths.size() >= target_limit || visits_remaining <= 0) break;
+		Arc_Decision arc = {t, br.first, j, br.second};
+		current_path.push_back(arc);
+		extract_paths_dfs(t-1, br.first, pi_value, costs, sol, current_path, all_paths, seen_paths, target_limit, eps, order_mode, rng_ptr, visits_remaining);
+		current_path.pop_back();
+	}
+}
+
+/**
+ * @brief Extracts a diverse, deduplicated pool of up to `limit_number_paths` paths distributed
+ *        fairly across all qualifying terminal nodes `terminals` at layer T.
+ *
+ * Prevents DFS truncation bias (where the first terminal and ascending order monopolize the
+ * entire pool L) by:
+ *   1. Allocating the budget L equitably across all terminals in `terminals` (redistributing
+ *      any unused quota from sparse terminals to remaining ones).
+ *   2. Splitting each terminal's quota across three traversal orders: ascending (late bias;
+ *      guarantees that out_paths[0] is a valid optimal path), descending (early bias), and
+ *      reproducibly shuffled (covering the interior of the DAG).
+ */
+void extract_diverse_paths_from_terminals(
+		const vector<int>& terminals,
+		const vector<vector<double> >& pi_value,
+		const vector<vector<vector<vector<double> > > >& costs,
+		const Solution& sol,
+		vector<Path>& out_paths,
+		int limit_number_paths,
+		double eps,
+		mt19937& rng){
+
+	if(terminals.empty() || limit_number_paths <= 0) return;
+
+	set<Path> seen_paths(out_paths.begin(), out_paths.end());
+	Path current_path_buffer;
+	int total_target = (int)out_paths.size() + limit_number_paths;
+	int K = (int)terminals.size();
+
+	for(int idx = 0; idx < K; idx++){
+		int remaining_budget = total_target - (int)out_paths.size();
+		if(remaining_budget <= 0) break;
+
+		int remaining_terms = K - idx;
+		int term_quota = max(1, (remaining_budget + remaining_terms - 1) / remaining_terms);
+		int term_cap = min(total_target, (int)out_paths.size() + term_quota);
+
+		int q_asc  = max(1, term_quota / 3);
+		int q_desc = max(1, term_quota / 3);
+
+		int cap_asc = min(term_cap, (int)out_paths.size() + q_asc);
+		int visits = max(2 * q_asc, 20);
+		extract_paths_dfs(sol.inst.T, terminals[idx], pi_value, costs, sol, current_path_buffer, out_paths, seen_paths, cap_asc, eps, 0, nullptr, visits);
+
+		if((int)out_paths.size() < term_cap){
+			int cap_desc = min(term_cap, (int)out_paths.size() + q_desc);
+			visits = max(2 * q_desc, 20);
+			extract_paths_dfs(sol.inst.T, terminals[idx], pi_value, costs, sol, current_path_buffer, out_paths, seen_paths, cap_desc, eps, 1, nullptr, visits);
+		}
+
+		if((int)out_paths.size() < term_cap){
+			int q_rem = term_cap - (int)out_paths.size();
+			visits = max(4 * q_rem, 50);
+			extract_paths_dfs(sol.inst.T, terminals[idx], pi_value, costs, sol, current_path_buffer, out_paths, seen_paths, term_cap, eps, 2, &rng, visits);
 		}
 	}
 }
@@ -531,9 +648,11 @@ Instance read_instance_psplib(string filename, int budget){
 	inst.bP = 10; 	// Selling price
 	inst.Gamma = budget;
 	inst.deltat.resize(inst.T);
+	inst.cap.resize(inst.T);
 
 	for(int t = 0; t < inst.T; t++){
 		inst.deltat[t] = int(inst.Dt[t] / 2.0);
+		inst.cap[t] = inst.dt[t];
 	}
 
 	file.close();
@@ -581,16 +700,15 @@ Instance read_hand_instance(string filename, int budget){
 	inst.bP = 10; 	// Selling price
 	inst.Gamma = budget;
 	inst.deltat.resize(inst.T);
-	inst.X.resize(inst.T);
+	inst.cap.resize(inst.T);
 
 	for(int t = 0; t < inst.T; t++){
 		if(t == 0){
 			inst.deltat[t] = 1;
-			inst.X[t] = inst.Dt[t];
 		} else{
 			inst.deltat[t] = 2;
-			inst.X[t] = inst.Dt[t];
 		}
+		inst.cap[t] = inst.dt[t];
 	}
 
 	file.close();
@@ -606,7 +724,7 @@ Instance read_hand_instance(string filename, int budget){
  *   - Line 2: nbProd (number of product references, aggregated into a single item as in [1])
  *   - Next nbProd lines: marginal demand matrix (nbProd x T)
  *   - Next line: stationary costs (cI, cB, cP, bP)
- *   - Next line: cumulative capacity bounds X_bar_t (length T)
+ *   - Next line: per-period marginal capacity bounds C_t (length T)
  *   - Optional final line: pre-generated maximum deviations Delta_t (length T), independent of Gamma
  *
  * If the optional Delta_t line is absent (legacy instance files), a deterministic fallback
@@ -645,9 +763,9 @@ Instance read_instance_py(string filename, int budget){
 	file >> inst.cI >> inst.cB >> inst.cP >> inst.bP;	// Read parameters
 	inst.Gamma = budget;
 
-	inst.X.resize(inst.T);								// Read X
+	inst.cap.resize(inst.T);							// Read per-period marginal capacity bounds C_t
 	for(int t = 0; t < inst.T; t++){
-		file >> inst.X[t];
+		file >> inst.cap[t];
 	}
 
 	// Fallback for legacy instance files without deltat line: deterministic draw guaranteeing Dt[t] + deltat[t] <= Dt[t+1] - deltat[t+1]
@@ -750,14 +868,14 @@ Instance read_instance_randomized(string filename, int budget, double read_insta
 		}
 	}
 
-	inst.X.resize(inst.T);
+	inst.cap.resize(inst.T);
 	for(int t = 0; t < inst.T; t++){
-		if(inst.Dt[t] == 0){
-			inst.X[t] = 0;
+		if(inst.dt[t] == 0){
+			inst.cap[t] = 0;
 		} else{
-			int A = int(read_instance_rd_lb * inst.Dt[t]);
-			int B = int(read_instance_rd_ub * inst.Dt[t]);
-			inst.X[t] = B + (rand() % (A + 1));
+			int A = int(read_instance_rd_lb * inst.dt[t]);
+			int B = int(read_instance_rd_ub * inst.dt[t]);
+			inst.cap[t] = B + (rand() % (A + 1));
 		}
 	}
 
@@ -1085,6 +1203,30 @@ double objective_value(const Solution& sol, const vector<double>& Dt){
 }
 
 /**
+ * @brief Runtime integrity safeguard verifying that a reconstructed worst-case scenario D
+ *        from a BA/BAO adversarial subproblem is physically monotone (0 <= D_1 <= ... <= D_T)
+ *        and matches the exact forward-DP worst-case objective `ub_cost`.
+ */
+void verify_reconstructed_scenario(const Solution& sol, const vector<double>& Dt, double ub_cost, const char* caller){
+	double eval_cost = objective_value(sol, Dt);
+	double tol = max(1e-2, 1e-4 * max(1.0, abs(ub_cost)));
+	if(abs(eval_cost - ub_cost) > tol){
+		cerr << "[Integrity Warning] " << caller << ": reconstructed scenario cost ("
+			 << eval_cost << ") differs from DP ub_cost (" << ub_cost << ")." << endl;
+	}
+	if(!Dt.empty() && Dt[0] < -1e-6){
+		cerr << "[Integrity Warning] " << caller << ": negative initial demand D_1 = " << Dt[0] << endl;
+	}
+	for(size_t t = 1; t < Dt.size(); t++){
+		if(Dt[t] + 1e-6 < Dt[t-1]){
+			cerr << "[Integrity Warning] " << caller << ": monotonicity violated at t=" << t
+				 << " (D_" << t << "=" << Dt[t-1] << " > D_" << (t+1) << "=" << Dt[t] << ")." << endl;
+			break;
+		}
+	}
+}
+
+/**
  * @brief Validates the empirical robustness and economic stability of a fixed production plan X*
  *        via Monte Carlo simulation over `num_scenarios` random realizations D in U (see [5], Sec. 6.4).
  *
@@ -1093,7 +1235,8 @@ double objective_value(const Solution& sol, const vector<double>& Dt){
  *     the global budget Gamma is not systematically depleted during early periods.
  *   - For each period t in shuffled order, a continuous perturbation is drawn uniformly in
  *     [-max_var, +max_var], where max_var = min(Delta_t, Gamma - budget_used).
- *   - Under the non-overlapping interval property (D_hat_t + Delta_t <= D_hat_{t+1} - Delta_{t+1}),
+ *   - Note: this sequential sampling yields valid symmetric i.i.d. realizations inside U.
+ *     Under the non-overlapping interval property (D_hat_t + Delta_t <= D_hat_{t+1} - Delta_{t+1}), 
  *     every generated scenario D satisfies D in U (including monotonicity D_t <= D_{t+1}).
  *
  * Computes the empirical mean cost (EAC_hat), standard deviation (sigma_hat), 95% confidence
@@ -1146,7 +1289,7 @@ MonteCarlo_Result run_monte_carlo(const Solution& sol, int num_scenarios){
 		variance += pow(simulated_costs[k] - mean, 2);
 	}
 
-	variance /= num_scenarios;
+	variance /= max(1, num_scenarios - 1);
 	double std_dev = sqrt(variance);
 	double margin_of_error = 1.96 * (std_dev / sqrt((double)num_scenarios));
 	
@@ -1174,8 +1317,7 @@ MonteCarlo_Result run_monte_carlo(const Solution& sol, int num_scenarios){
  *         pi_{T, j} - pi_{T-1, i} >= cB * (D_hat_T + (j-i) - X_T)   + cP * y_T - bP * X_T              [t = T,         a_{T,i,j} in A']  (Eq. 5.9)
  *         pi_{T+1, 0} - pi_{T, i} >= 0                                                                 [active nodes v_{T, i}]           (Eq. 5.10)
  *         pi_{0, 0} = 0,  pi_{t, j} in R                                                                                                 (Eq. 5.11)
- *         X_t - X_{t-1} <= M * y_t  (t >= 2),   X_1 <= M * y_1,   M = D_hat_T + Gamma                                                    (Eq. 5.12–5.13)
- *         0 <= X_t <= X_bar_t,   X_t >= X_{t-1},   y_t in {0, 1}.
+ *         0 <= X_t - X_{t-1} <= C_t * y_t  (t >= 2),   0 <= X_1 <= C_1 * y_1,   y_t in {0, 1}   (tight CLSP marginal capacity + setup)   (Eq. 5.12–5.13)
  *
  * Model size: O(|A'| + Gamma) constraints, O(|A'| + Gamma) active continuous variables, and O(T) binary variables,
  * while encoding a potentially exponential number of scenarios U_{G'}.
@@ -1193,8 +1335,8 @@ MonteCarlo_Result run_monte_carlo(const Solution& sol, int num_scenarios){
  * @param typed_arcs If false, use untyped arcs (Portoleau [1]); if true, enforce Type 0 / Type 1 separately.
  * @return           Optimal master Solution (X, x, Y, and lower bound obj_val = pi_{T+1, 0}).
  *
- * @note             Uses identical CPLEX solver settings as BA_benders_Master (default 1e-4 MIP gap)
- *                   to ensure fair runtime and objective comparisons across all methods.
+ * @note             Uses identical CPLEX solver settings as BA_benders_Master (CPLEX_THREADS = 1,
+ *                   CPLEX_MIP_GAP = 1e-5) to ensure fair runtime and objective comparisons across all methods.
  */
 Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vector<int> > > >& arcsol, bool typed_arcs = false){
 	Solution sol;
@@ -1228,11 +1370,7 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 		Y[t].setName(name);
 	}
 
-	for(int t = 1; t < inst.T+1; t++){			// Cumulative production limits 
-		model.add(X[t-1] <= inst.X[t-1]);
-	}
-
-	for(int t = 1; t < inst.T; t++){			// Non-decreasing cumulative production
+	for(int t = 1; t < inst.T; t++){			// Non-decreasing cumulative production (x_t = X_t - X_{t-1} >= 0)
 		model.add(X[t] >= X[t-1]);
 	}
 
@@ -1304,13 +1442,12 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 		}
 	}
 	
-	double M = inst.Dt[inst.T-1] + inst.Gamma;
-	
-	for(int t = 1; t < inst.T; t++){			// Eq. (5.12) in [1]: Big-M setup linking (t >= 2)
-		model.add(X[t] - X[t-1] <= M*Y[t]);
+	// Per-period marginal capacity & tight setup linking: 0 <= X_t - X_{t-1} <= C_t * y_t (CLSP, ROADEF 2022)
+	for(int t = 1; t < inst.T; t++){			// Eq. (5.12) in [1] with tight local M_t = C_t (t >= 2)
+		model.add(X[t] - X[t-1] <= inst.cap[t] * Y[t]);
 	}
 
-	model.add(X[0] <= M*Y[0]);					// Eq. (5.13) in [1]: Big-M setup linking (t = 1)
+	model.add(X[0] <= inst.cap[0] * Y[0]);		// Eq. (5.13) in [1] with tight local M_1 = C_1 (t = 1)
 	model.add(pi[0][0] == 0);					// Eq. (5.11) in [1]: source potential normalization pi_0 = 0
 	pibool[0][0] = 1;
 	pibool[inst.T+1][0] = 1;
@@ -1320,10 +1457,8 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
 	IloCplex cplex(model);
 	cplex.setParam(IloCplex::Param::MIP::Display, 0);
 	cplex.setOut(env.getNullStream());
-	
-	//cplex.setParam(IloCplex::Param::Threads, 1);
-	//cplex.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, 0.0);
-	//cplex.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, 0.0);
+	cplex.setParam(IloCplex::Param::Threads, CPLEX_THREADS);
+	cplex.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, CPLEX_MIP_GAP);
 
 	if(!cplex.solve()){
 		env.error() << "Error: Failed to optimize LP" << endl;
@@ -1353,7 +1488,7 @@ Solution KC_benders_Master(const Instance& inst, const vector<vector<vector<vect
  * 1. Forward pass: computes exact longest-path potentials pi[t][j] and worst-case cost
  *    ub_cost = pi[T+1][0] via compute_forward_dp().
  * 2. Terminal relaxation: marks terminal nodes (T, i) whose potential satisfies
- *    pi[T][i] >= sub_OPT - eps, where sub_OPT = ub_cost - (1 - tau) * |ub_cost| (signed-safe
+ *    pi[T][i] >= sub_OPT - eps, where sub_OPT = LB + tau * (UB - LB) (translation-invariant
  *    relaxation threshold for tau = approx_coeff in [0, 1]), always retaining at least one
  *    strictly optimal terminal node to guarantee Benders convergence.
  * 3. Layer-by-layer backtracking (t = T down to 1): for each marked node (t, j), collects all
@@ -1383,7 +1518,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem(const Solution& sol
 	ub_cost = compute_forward_dp(sol, costs, pi_value);
 
 	// ========================== Backtrack (SelectAll / SelectFew)
-	double sub_OPT = ub_cost - (1.0 - approx_coeff) * abs(ub_cost);
+	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
 	uniform_real_distribution<double> unif(0.0, 1.0);
 	
 	pi_subopt_bool[sol.inst.T+1][0] = true;
@@ -1407,18 +1542,16 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem(const Solution& sol
 		for(int j = 0; j < sol.inst.Gamma+1; j++){
 			if(!pi_subopt_bool[t][j]) continue;
 
-			// Collect all valid Bellman-optimal incoming arcs (both Type 0 and Type 1)
+			// Collect all valid Bellman-optimal incoming arcs (avoiding duplicate Type 0/1 when j == i)
 			vector<pair<int, int> > valid_arcs;
 			int i_end = (t == 1) ? 0 : j;
 			for(int i = 0; i <= i_end; i++){
 				if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
 				if(j <= i + sol.inst.deltat[t-1]){
-					if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps){
-						valid_arcs.push_back({i, 0});
-					}
-					if(abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps){
-						valid_arcs.push_back({i, 1});
-					}
+					bool match0 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps);
+					bool match1 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps);
+					if(match0) valid_arcs.push_back({i, 0});
+					if(match1 && !(j == i && match0)) valid_arcs.push_back({i, 1});
 				}
 			}
 
@@ -1475,18 +1608,24 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDK(const Solution&
 	ub_cost = compute_forward_dp(sol, costs, pi_value);
 
 	// ========================== Backtrack
-	double sub_OPT = ub_cost - (1.0 - approx_coeff) * abs(ub_cost);
+	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
 
-	vector<Path> candidates_path;
-	Path current_path_buffer;
-	vector<Path> optimal_paths;
-	vector<Path> selected_paths;
-
-	for(int i = 0; i < sol.inst.Gamma+1; i++){	// Extract optimal paths
+	vector<int> opt_terminals, subopt_terminals;
+	for(int i = 0; i < sol.inst.Gamma+1; i++){
+		if(pi_value[sol.inst.T][i] <= NEG_INF / 2.0) continue;
 		if(abs(pi_value[sol.inst.T][i] - ub_cost) < eps){
-			extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, optimal_paths, limit_number_paths, eps);
+			opt_terminals.push_back(i);
+		} else if(pi_value[sol.inst.T][i] >= sub_OPT - eps){
+			subopt_terminals.push_back(i);
 		}
 	}
+
+	vector<Path> optimal_paths;
+	vector<Path> subopt_paths;
+	vector<Path> candidates_path;
+	vector<Path> selected_paths;
+
+	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, rng);
 
 	if(!optimal_paths.empty()){					// Convergence guarantee: keep first optimal path
 		selected_paths.push_back(optimal_paths[0]);
@@ -1496,10 +1635,10 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDK(const Solution&
 		}
 	}
 
-	for(int i = 0; i < sol.inst.Gamma+1; i++){	// Extract strictly sub-optimal paths (no duplicate DFS on optimal nodes)
-		if(pi_value[sol.inst.T][i] >= sub_OPT - eps && abs(pi_value[sol.inst.T][i] - ub_cost) >= eps){
-			extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, candidates_path, limit_number_paths, eps);
-		}
+	// Extract strictly sub-optimal paths with their own dedicated quota L (not starved by optimal_paths)
+	extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, subopt_paths, limit_number_paths, eps, rng);
+	for(const auto& p : subopt_paths){
+		candidates_path.push_back(p);
 	}
 	
 	if(!candidates_path.empty()){				// Shuffle candidates and fill remaining quota N
@@ -1561,18 +1700,23 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDKL(const Solution
 	ub_cost = compute_forward_dp(sol, costs, pi_value);
 	
 	// ========================== Backtrack
-	double sub_OPT = ub_cost - (1.0 - approx_coeff) * abs(ub_cost);
+	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
+
+	vector<int> opt_terminals, subopt_terminals;
+	for(int i = 0; i < sol.inst.Gamma+1; i++){
+		if(pi_value[sol.inst.T][i] <= NEG_INF / 2.0) continue;
+		if(abs(pi_value[sol.inst.T][i] - ub_cost) < eps){
+			opt_terminals.push_back(i);
+		} else if(pi_value[sol.inst.T][i] >= sub_OPT - eps){
+			subopt_terminals.push_back(i);
+		}
+	}
 
 	vector<Path> candidates_path;
-	Path current_path_buffer;
 	vector<Path> optimal_paths;
 	vector<Path> selected_paths;
 
-	for(int i = 0; i < sol.inst.Gamma+1; i++){									// Extract optimal paths
-		if(abs(pi_value[sol.inst.T][i] - ub_cost) < eps){
-			extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, optimal_paths, limit_number_paths, eps);
-		}
-	}
+	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, rng);
 
 	if(!optimal_paths.empty()){
 		std::shuffle(std::begin(optimal_paths), std::end(optimal_paths), rng); 	// Choose N random optimal paths
@@ -1583,11 +1727,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDKL(const Solution
 	}
 
 	if((int)selected_paths.size() < nb_path_to_select){							// Complete with random sub-optimal paths
-		for(int i = 0; i < sol.inst.Gamma+1; i++){
-			if(pi_value[sol.inst.T][i] >= sub_OPT - eps && abs(pi_value[sol.inst.T][i] - ub_cost) >= eps){
-				extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, candidates_path, limit_number_paths, eps);
-			}
-		}
+		extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, candidates_path, limit_number_paths, eps, rng);
 
 		if(!candidates_path.empty()){
 			std::shuffle(std::begin(candidates_path), std::end(candidates_path), rng);
@@ -1676,7 +1816,13 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_late(const S
 				}
 			}
 
-			if(!found_arc) break;
+			if(!found_arc){
+				cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_late: backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
+		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_late: did not reach source (0, 0); ended at j=" << current_j << endl;
 		}
 	}
 
@@ -1741,7 +1887,13 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_early(const 
 				}
 			}
 
-			if(!found_arc) break;
+			if(!found_arc){
+				cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_early: backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
+		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_early: did not reach source (0, 0); ended at j=" << current_j << endl;
 		}
 	}
 
@@ -1818,7 +1970,13 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_Dual(const S
 				}
 			}
 
-			if(!found) break;
+			if(!found){
+				cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_Dual (late): backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
+		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_Dual (late): did not reach source (0, 0); ended at j=" << current_j << endl;
 		}
 
 		current_j = start_j_early;						// Early consumption
@@ -1844,7 +2002,13 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_Unique_Dual(const S
 				}
 			}
 
-			if(!found) break;
+			if(!found){
+				cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_Dual (early): backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
+		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] KC_benders_Subproblem_Unique_Dual (early): did not reach source (0, 0); ended at j=" << current_j << endl;
 		}
 	}
 
@@ -1883,18 +2047,25 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OG(const Solution& 
 	ub_cost = compute_forward_dp(sol, costs, pi_value);
 
 	// ========================== Backtrack
-	double sub_OPT = ub_cost - (1.0 - approx_coeff) * abs(ub_cost);
-	
-	vector<Path> candidates_path;
-	Path current_path_buffer;
-	vector<Path> optimal_paths;
-	vector<Path> selected_paths;
+	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
+	mt19937 local_rng(42);	// Deterministic local seed for interior DAG exploration
 
-	for(int i = 0; i < sol.inst.Gamma+1; i++){	// Optimal scenarios
+	vector<int> opt_terminals, subopt_terminals;
+	for(int i = 0; i < sol.inst.Gamma+1; i++){
+		if(pi_value[sol.inst.T][i] <= NEG_INF / 2.0) continue;
 		if(abs(pi_value[sol.inst.T][i] - ub_cost) < eps){
-			extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, optimal_paths, limit_number_paths, eps);
+			opt_terminals.push_back(i);
+		} else if(pi_value[sol.inst.T][i] >= sub_OPT - eps){
+			subopt_terminals.push_back(i);
 		}
 	}
+
+	vector<Path> optimal_paths;
+	vector<Path> subopt_paths;
+	vector<Path> candidates_path;
+	vector<Path> selected_paths;
+
+	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, local_rng);
 
 	if(!optimal_paths.empty()){					// Convergence guarantee: take first optimal path
 		selected_paths.push_back(optimal_paths[0]);
@@ -1903,10 +2074,10 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OG(const Solution& 
 		}
 	}
 
-	for(int i = 0; i < sol.inst.Gamma+1; i++){	// Strictly sub-optimal paths (no duplicate DFS on optimal nodes)
-		if(pi_value[sol.inst.T][i] >= sub_OPT - eps && abs(pi_value[sol.inst.T][i] - ub_cost) >= eps){
-			extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, candidates_path, limit_number_paths, eps);
-		}
+	// Extract strictly sub-optimal paths with their own dedicated quota L (not starved by optimal_paths)
+	extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, subopt_paths, limit_number_paths, eps, local_rng);
+	for(const auto& p : subopt_paths){
+		candidates_path.push_back(p);
 	}
 
 	if(!candidates_path.empty()){
@@ -1981,18 +2152,24 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution&
 	ub_cost = compute_forward_dp(sol, costs, pi_value);
 
 	// ========================== Backtrack
-	double sub_OPT = ub_cost - (1.0 - approx_coeff) * abs(ub_cost);
-	
+	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
+	mt19937 local_rng(42);	// Deterministic local seed for interior DAG exploration
+
+	vector<int> opt_terminals, subopt_terminals;
+	for(int i = 0; i < sol.inst.Gamma+1; i++){
+		if(pi_value[sol.inst.T][i] <= NEG_INF / 2.0) continue;
+		if(abs(pi_value[sol.inst.T][i] - ub_cost) < eps){
+			opt_terminals.push_back(i);
+		} else if(pi_value[sol.inst.T][i] >= sub_OPT - eps){
+			subopt_terminals.push_back(i);
+		}
+	}
+
 	vector<Path> candidates_path;
-	Path current_path_buffer;
 	vector<Path> optimal_paths;
 	vector<Path> selected_paths;
 
-	for(int i = 0; i < sol.inst.Gamma+1; i++){	// Optimal scenarios
-		if(abs(pi_value[sol.inst.T][i] - ub_cost) < eps){
-			extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, optimal_paths, limit_number_paths, eps);
-		}
-	}
+	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, local_rng);
  
 	if(!optimal_paths.empty()){					// MaxMin on the optimal set
 		selected_paths.push_back(optimal_paths[0]);
@@ -2020,11 +2197,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution&
 	}
 
 	if((int)selected_paths.size() < nb_path_to_select){	// Complete with sub-optimal paths
-		for(int i = 0; i < sol.inst.Gamma+1; i++){
-			if(pi_value[sol.inst.T][i] >= sub_OPT - eps && abs(pi_value[sol.inst.T][i] - ub_cost) >= eps){
-				extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, candidates_path, limit_number_paths, eps);
-			}
-		}
+		extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, candidates_path, limit_number_paths, eps, local_rng);
 
 		if(!candidates_path.empty()){					// MaxMin L1 distance on the sub-optimal set
 			while((int)selected_paths.size() < nb_path_to_select && !candidates_path.empty()){
@@ -2077,8 +2250,8 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution&
  *      initial master MILP P'_{G'} to obtain production plan X and lower bound LB = sol.obj_val.
  *   2. Dispatches the selected adversarial subproblem (`method`) to compute exact upper bound
  *      UB = ub_cost and extract a partial budget graph G'' of worst-case / relaxed scenarios.
- *   3. Checks convergence: stops if UB <= LB + benders_tol (where benders_tol accounts for
- *      CPLEX's default 1e-4 relative MIP gap) or if Merge(G', G'') adds no effective new arc.
+ *   3. Checks convergence: stops if UB <= LB + benders_tol (where benders_tol is aligned with
+ *      CPLEX_MIP_GAP = 1e-5) or if Merge(G', G'') adds no effective new arc.
  *   4. Updates G' <- Merge(G', G'') and re-solves P'_{G'} until convergence, `max_iter`, or `max_time_s`.
  *
  * @param inst               Problem instance to solve.
@@ -2151,7 +2324,7 @@ Benders_Result KC_benders_Main(Instance inst, double approx_coeff, KC_Method met
 		auto stop_s = high_resolution_clock::now();
 		total_time_subproblem += duration_cast<microseconds>(stop_s - start_s).count() * 1e-6;
 
-		double benders_tol = max(1e-2, 1e-4 * max(1.0, abs(sol.obj_val)));
+		double benders_tol = compute_benders_tol(sol.obj_val);
 		if(ub_cost <= sol.obj_val + benders_tol){ 			// Optimal robust solution found
 			stopCriterion = true;
 			break;
@@ -2208,8 +2381,8 @@ Benders_Result KC_benders_Main(Instance inst, double approx_coeff, KC_Method met
  *   s.t.  sum_{t=1}^T ( cI * I_{t, l} + cB * B_{t, l} + cP * y_t - bP * s_{t, l} ) <= z   [forall l in U]           (Eq. 5.1)
  *         B_{t, l} - I_{t, l} = D_t^l - X_t                                               [forall t <= T, l in U]    (Eq. 5.2)
  *         sum_{i=1}^t s_{i, l} = D_t^l - B_{t, l}                                         [forall t <= T, l in U]    (Eq. 5.3)
- *         X_t - X_{t-1} <= M * y_t  (t >= 2),   X_1 <= M * y_1,   M = D_hat_T + Gamma                                (Eq. 5.4–5.5)
- *         B_{t, l}, I_{t, l}, s_{t, l} >= 0,   0 <= X_t <= X_bar_t,   X_t >= X_{t-1},   y_t in {0, 1}.
+ *         0 <= X_t - X_{t-1} <= C_t * y_t  (t >= 2),   0 <= X_1 <= C_1 * y_1              [tight CLSP capacity + setup]    (Eq. 5.4–5.5)
+ *         B_{t, l}, I_{t, l}, s_{t, l} >= 0,   y_t in {0, 1}.
  *
  * Model size: O(T * |U|) continuous variables and constraints, O(T) binary variables.
  * Because each scenario in U adds a dedicated block of O(T) variables and balance constraints,
@@ -2219,8 +2392,8 @@ Benders_Result KC_benders_Main(Instance inst, double approx_coeff, KC_Method met
  * @param scenarios Explicit list U of cumulative demand scenarios D^l = (D_1^l, ..., D_T^l).
  * @return          Optimal master Solution (X, x, Y, and lower bound obj_val = z*).
  *
- * @note            CPLEX settings match KC_benders_Master identically (default 1e-4 MIP gap)
- *                  to guarantee an unbiased runtime comparison.
+ * @note            CPLEX settings match KC_benders_Master identically (CPLEX_THREADS = 1,
+ *                  CPLEX_MIP_GAP = 1e-5) to guarantee an unbiased runtime comparison.
  */
 Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& scenarios){
 	Solution sol;
@@ -2265,11 +2438,7 @@ Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& 
 		}
 	}
 
-	for(int t = 1; t < inst.T+1; t++){		// Cumulative production capacity limits
-		model.add(X[t-1] <= inst.X[t-1]);
-	}
-
-	for(int t = 1; t < inst.T; t++){		// Non-decreasing cumulative production
+	for(int t = 1; t < inst.T; t++){		// Non-decreasing cumulative production (x_t = X_t - X_{t-1} >= 0)
 		model.add(X[t] >= X[t-1]);
 	}
 
@@ -2286,13 +2455,12 @@ Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& 
 		}
 	}
 
-	double M = inst.Dt[inst.T-1] + inst.Gamma;
-
+	// Per-period marginal capacity & tight setup linking: 0 <= X_t - X_{t-1} <= C_t * y_t (CLSP, ROADEF 2022)
 	for(int t = 1; t < inst.T; t++){
-		model.add(X[t] - X[t-1] <= M * Y[t]);						// Eq. (5.4) in [1]: Big-M setup linking (t >= 2)
+		model.add(X[t] - X[t-1] <= inst.cap[t] * Y[t]);				// Eq. (5.4) in [1] with tight local M_t = C_t (t >= 2)
 	}
 
-	model.add(X[0] <= M * Y[0]);									// Eq. (5.5) in [1]: Big-M setup linking (t = 1)
+	model.add(X[0] <= inst.cap[0] * Y[0]);							// Eq. (5.5) in [1] with tight local M_1 = C_1 (t = 1)
 
 	for(size_t o = 0; o < scenarios.size(); o++){					// Eq. (5.1) in [1]: epigraph scenario cost cuts
 		IloExpr expr(env);
@@ -2309,10 +2477,8 @@ Solution BA_benders_Master(const Instance& inst, const vector<vector<double> >& 
 	IloCplex cplex(model);			// Resolution of the model (identical CPLEX settings to KC_benders_Master)
 	cplex.setParam(IloCplex::Param::MIP::Display, 0);
 	cplex.setOut(env.getNullStream());
-	
-	//cplex.setParam(IloCplex::Param::Threads, 1);
-	//cplex.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, 0.0);
-	//cplex.setParam(IloCplex::Param::MIP::Tolerances::AbsMIPGap, 0.0);
+	cplex.setParam(IloCplex::Param::Threads, CPLEX_THREADS);
+	cplex.setParam(IloCplex::Param::MIP::Tolerances::MIPGap, CPLEX_MIP_GAP);
 
 	if(!cplex.solve()){
 		env.error() << "Error: Failed to optimize LP." << endl;
@@ -2394,9 +2560,16 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_late(const Solution& sol, doub
 				}
 			}
 
-			if(!found) break;
+			if(!found){
+				cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_late: backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
+		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_late: did not reach source (0, 0); ended at j=" << current_j << endl;
 		}
 
+		verify_reconstructed_scenario(sol, adv_late.Dt, ub_cost, "BA_benders_Subproblem_Unique_late");
 		adv_scenarios.push_back(adv_late);
 	}
 
@@ -2460,9 +2633,16 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_early(const Solution& sol, dou
 				}
 			}
 
-			if(!found) break;
+			if(!found){
+				cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_early: backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
+		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_early: did not reach source (0, 0); ended at j=" << current_j << endl;
 		}
 
+		verify_reconstructed_scenario(sol, adv_early.Dt, ub_cost, "BA_benders_Subproblem_Unique_early");
 		adv_scenarios.push_back(adv_early);
 	}
 
@@ -2531,9 +2711,16 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_Dual(const Solution& sol, doub
 				}
 			}
 
-			if(!found) break;
+			if(!found){
+				cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_Dual (late): backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
+		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_Dual (late): did not reach source (0, 0); ended at j=" << current_j << endl;
 		}
 
+		verify_reconstructed_scenario(sol, adv_late.Dt, ub_cost, "BA_benders_Subproblem_Unique_Dual (late)");
 		adv_scenarios.push_back(adv_late);
 
 		Solution_ADV adv_early;
@@ -2562,8 +2749,16 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_Dual(const Solution& sol, doub
 				}
 			}
 
-			if(!found) break;
+			if(!found){
+				cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_Dual (early): backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
 		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] BA_benders_Subproblem_Unique_Dual (early): did not reach source (0, 0); ended at j=" << current_j << endl;
+		}
+
+		verify_reconstructed_scenario(sol, adv_early.Dt, ub_cost, "BA_benders_Subproblem_Unique_Dual (early)");
 
 		bool is_identical = true;
 		for(int t = 0; t < sol.inst.T; t++){		// Avoid duplicate scenario
@@ -2584,9 +2779,9 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_Dual(const Solution& sol, doub
 /**
  * @brief Adversarial subproblem for BAN (non-factorized multi-scenario BA extracting up to N scenarios).
  *
- * Uses DFS backtracking (extract_paths_dfs) to collect up to N = nb_path_to_select explicit
+ * Uses diversified DFS backtracking to collect up to N = nb_path_to_select explicit
  * scenarios: strictly optimal paths first (guaranteed worst-case cut at index 0), completed if
- * needed by suboptimal paths with terminal potential >= sub_OPT = ub_cost - (1 - tau) * |ub_cost|.
+ * needed by suboptimal paths with terminal potential >= sub_OPT = LB + tau * (UB - LB).
  * Each path is converted back into an explicit cumulative demand vector D in U for BA_benders_Master.
  *
  * @param sol               Fixed master production plan (X, Y).
@@ -2605,25 +2800,25 @@ vector<Solution_ADV> BA_benders_Subproblem_N(const Solution& sol, double approx_
 	double ub_cost = compute_forward_dp(sol, costs, pi_value);
 	
 	// ========================== Backtrack
-	vector<Path> collected_paths;
-	Path current_path_buffer;
+	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
+	mt19937 local_rng(42);
 
-	for(int i = 0; i < sol.inst.Gamma+1; i++){		// Extract optimal paths up to nb_path_to_select
+	vector<int> opt_terminals, subopt_terminals;
+	for(int i = 0; i < sol.inst.Gamma+1; i++){
+		if(pi_value[sol.inst.T][i] <= NEG_INF / 2.0) continue;
 		if(abs(pi_value[sol.inst.T][i] - ub_cost) < eps){
-			extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, collected_paths, nb_path_to_select, eps);
-			if((int)collected_paths.size() >= nb_path_to_select) break;
+			opt_terminals.push_back(i);
+		} else if(pi_value[sol.inst.T][i] >= sub_OPT - eps){
+			subopt_terminals.push_back(i);
 		}
 	}
-	
-	if((int)collected_paths.size() < nb_path_to_select){	// Complete with sub-optimal paths
-		double sub_OPT = ub_cost - (1.0 - approx_coeff) * abs(ub_cost);
 
-		for(int i = 0; i < sol.inst.Gamma+1; i++){
-			if(pi_value[sol.inst.T][i] >= sub_OPT - eps && abs(pi_value[sol.inst.T][i] - ub_cost) >= eps){
-				extract_paths_dfs(sol.inst.T, i, pi_value, costs, sol, current_path_buffer, collected_paths, nb_path_to_select, eps);
-				if((int)collected_paths.size() >= nb_path_to_select) break;
-			}
-		}
+	vector<Path> collected_paths;
+	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, collected_paths, nb_path_to_select, eps, local_rng);
+
+	if((int)collected_paths.size() < nb_path_to_select){	// Complete with sub-optimal paths
+		int remaining = nb_path_to_select - (int)collected_paths.size();
+		extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, collected_paths, remaining, eps, local_rng);
 	}
 	
 	vector<Solution_ADV> adv_scenarios;
@@ -2643,7 +2838,9 @@ vector<Solution_ADV> BA_benders_Subproblem_N(const Solution& sol, double approx_
 				adv.Dt[t-1] = sol.inst.Dt[t-1] + (j - i);
 			}
 		}
-		
+		if(p == 0){
+			verify_reconstructed_scenario(sol, adv.Dt, ub_cost, "BA_benders_Subproblem_N");
+		}
 		adv_scenarios.push_back(adv);
 	}
 
@@ -2714,7 +2911,7 @@ Benders_Result BAO_benders_Main(Instance inst, double approx_coeff, BAO_Method m
 		}
 
 		double upper_bound_cost = objective_value(sol, adv_scenarios[0].Dt);
-		double benders_tol = max(1e-2, 1e-4 * max(1.0, abs(sol.obj_val)));
+		double benders_tol = compute_benders_tol(sol.obj_val);
 		if(upper_bound_cost <= sol.obj_val + benders_tol){
 			stopCriterion = true;
 			break;
@@ -2818,8 +3015,15 @@ Solution_ADV BA_benders_Subproblem_DP(const Solution& sol, double eps){
 				}
 			}
 
-			if(!found) break;
+			if(!found){
+				cerr << "[Integrity Warning] BA_benders_Subproblem_DP: backtracking stalled at t=" << t << ", j=" << current_j << endl;
+				break;
+			}
 		}
+		if(current_j != 0){
+			cerr << "[Integrity Warning] BA_benders_Subproblem_DP: did not reach source (0, 0); ended at j=" << current_j << endl;
+		}
+		verify_reconstructed_scenario(sol, scenario, ub_cost, "BA_benders_Subproblem_DP");
 	}
 
 	sol_adv.Dt = scenario;
@@ -2868,7 +3072,7 @@ Benders_Result BA_benders_Main(Instance inst, double eps, int max_iter, int max_
 		total_time_subproblem += duration_cast<microseconds>(stop_s - start_s).count() * 1e-6;
 
 		double upper_bound_cost = objective_value(sol, sol_adv.Dt);
-		double benders_tol = max(1e-2, 1e-4 * max(1.0, abs(sol.obj_val)));
+		double benders_tol = compute_benders_tol(sol.obj_val);
 		if(upper_bound_cost <= sol.obj_val + benders_tol){	// Optimal robust solution found
 			stopCriterion = true;
 			break;
@@ -3090,7 +3294,7 @@ int main(int argc, const char* argv[]){
 		output_BAUl_KCUl.open(folder_path + experience_name + "_BAUl_KCUl.csv");
 		output_BAUD_KCUD.open(folder_path + experience_name + "_BAUD_KCUD.csv");
 		output_KCUl_KCUe.open(folder_path + experience_name + "_KCUl_KCUe.csv");
-		output_KCUl_KCUD.open(folder_path + experience_name + "_KCU_KCUD.csv");
+		output_KCUl_KCUD.open(folder_path + experience_name + "_KCUl_KCUD.csv");
 		output_KCA_KCF.open(folder_path + experience_name + "_KCA_KCF.csv");
 		output_KCRDKL_KCOGL.open(folder_path + experience_name + "_KCRDKL_KCOGL.csv");
 		if(test_typed_kc){
@@ -3159,14 +3363,19 @@ int main(int argc, const char* argv[]){
 			filename = "hand_benders_instances/parsed_instances/" + file_list[f];
 		}
 
-		for(int Gamma = 1; Gamma < 110; Gamma += 20){
+		// For hand_benders_instances (Annex T), run once with Gamma = 2 instead of repeating 6 times
+		vector<int> gamma_values = toy_instances ? vector<int>{1, 21, 41, 61, 81, 101} : vector<int>{2};
+		for(int Gamma : gamma_values){
 			int tau = 90;
 			double approx_coeff = double(tau) / 100.0;
+			// Portoleau's thesis (Sec. 5.5.2): BAE_All (KCA) & BAE_Few (KCF) extract strictly optimal paths (tau = 1.0).
+			// Set bae_approx_coeff = approx_coeff if you wish to test ROADEF tau-relaxation on BAE as well.
+			double bae_approx_coeff = 1.0;
 
 			if(toy_instances){
 				inst = read_instance_py(filename, Gamma);
 			} else{
-				inst = read_hand_instance(filename, 2);
+				inst = read_hand_instance(filename, Gamma);
 			}
 
 			double p_few = 1.0 / double(inst.T);	// Probability for SelectFew heuristic = 1 / T
@@ -3189,10 +3398,10 @@ int main(int argc, const char* argv[]){
 			Benders_Result res_BAUD   = BAO_benders_Main(inst, approx_coeff, BAO_Method::BAUD, nb_path_to_select, eps, max_iter, max_time_s);
 			cout << "\nBAUD---done (Obj:" << res_BAUD.obj_value << ")" << endl;
 
-			Benders_Result res_KCA    = KC_benders_Main(inst, approx_coeff, KC_Method::KC, use_graph_export, limit_number_paths, nb_path_to_select, eps, max_iter, max_time_s, 1.0, false);
+			Benders_Result res_KCA    = KC_benders_Main(inst, bae_approx_coeff, KC_Method::KC, use_graph_export, limit_number_paths, nb_path_to_select, eps, max_iter, max_time_s, 1.0, false);
 			cout << "\nKCA----done (Obj:" << res_KCA.obj_value << ")" << endl;
 
-			Benders_Result res_KCF    = KC_benders_Main(inst, approx_coeff, KC_Method::KC, use_graph_export, limit_number_paths, nb_path_to_select, eps, max_iter, max_time_s, p_few, false);
+			Benders_Result res_KCF    = KC_benders_Main(inst, bae_approx_coeff, KC_Method::KC, use_graph_export, limit_number_paths, nb_path_to_select, eps, max_iter, max_time_s, p_few, false);
 			cout << "\nKCF----done (Obj:" << res_KCF.obj_value << ")" << endl;
 
 			Benders_Result res_KCRDK  = KC_benders_Main(inst, approx_coeff, KC_Method::KCRDK, use_graph_export, limit_number_paths, nb_path_to_select, eps, max_iter, max_time_s, p_few, false);
@@ -3251,7 +3460,7 @@ int main(int argc, const char* argv[]){
 			// Quality control of all solutions against BA
 			bool all_valid = true;
 			double max_diff = 0.0;
-			double val_tol = max(1e-2, 2e-4 * max(1.0, abs(res_BA.obj_value)));
+			double val_tol = max(1e-2, 4.0 * CPLEX_MIP_GAP * max(1.0, abs(res_BA.obj_value)));
 			for(size_t m = 1; m < all_results.size(); m++){
 				double diff = abs(res_BA.obj_value - all_results[m].second.obj_value);
 				if(diff > max_diff){

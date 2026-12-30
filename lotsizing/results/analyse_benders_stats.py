@@ -11,7 +11,7 @@ def generate_summary(file_path):
     gamma_values: list[int] = [1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101]
     df_filtered = df[df['gamma'].isin(gamma_values)]
     
-    summary_table: DataFrame = pd.pivot_table(
+    summary_table: pd.DataFrame = pd.pivot_table(
         df_filtered,
         index='gamma',
         columns='method',

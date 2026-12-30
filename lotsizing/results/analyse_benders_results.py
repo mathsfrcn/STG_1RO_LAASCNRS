@@ -20,9 +20,9 @@ def analyze_benders_results(file_path):
     ref_method = methods_sorted[0]
     alt_method = methods_sorted[1]
     
-    df['Instance_ID'] = df.groupby(['Method', 'Gamma', 'Tau']).cumcount()   # Add id for variance
+    df['Instance_ID'] = df.groupby(['Method', 'Gamma', 'Tau', 'nb_path', 'limit_dfs']).cumcount()   # Add id for variance
 
-    pivot_df = df.pivot_table(index=['Instance_ID', 'Gamma', 'Tau'], 
+    pivot_df = df.pivot_table(index=['Instance_ID', 'Gamma', 'Tau', 'nb_path', 'limit_dfs'], 
                               columns='Method', 
                               values=['Iterations', 'Time']).reset_index()
     
@@ -89,7 +89,7 @@ def analyze_benders_results(file_path):
                  marker='o', palette='tab10', linewidth=2, ax=ax2)
 
     ax2.axhline(1.0, color='red', linestyle='--', label='Equality (Speedup = 1)')
-    ax2.set_title(f"Speedup Dispersion: {ref_method} vs {alt_method}\n(Line = Media | Shaded area = Interquartile range Q1–Q3)", fontsize=16)
+    ax2.set_title(f"Speedup Dispersion: {ref_method} vs {alt_method}\n(Line = Median | Shaded area = Interquartile range Q1–Q3)", fontsize=16)
     ax2.set_xlabel("Uncertainty budget", fontsize=16)
     ax2.set_ylabel(f"Ratio Speedup ({ref_method} / {alt_method})", fontsize=16)
     
@@ -108,7 +108,7 @@ def analyze_benders_results(file_path):
                 palette='tab10', width=0.7, ax=ax3, fliersize=4)
 
     ax3.axhline(1.0, color='red', linestyle='--', linewidth=2, label='Equality (Speedup = 1)')
-    ax3.set_title(f"Seepup Distribution: {ref_method} vs {alt_method}", fontsize=16, fontweight='bold')
+    ax3.set_title(f"Speedup Distribution: {ref_method} vs {alt_method}", fontsize=16, fontweight='bold')
     ax3.set_xlabel("Uncertainty budget", fontsize=16)
     ax3.set_ylabel(f"Ratio Speedup ({ref_method} / {alt_method})", fontsize=16)
     
@@ -155,20 +155,6 @@ def analyze_benders_results(file_path):
 
     print(f"Dashboards saved under:\n- {output_image_1}\n- {output_image_2}\n- {output_image_3}\n- {output_image_4}")
     print("Success: Generation complete")
-
-def main():
-    root = tk.Tk()
-    root.withdraw()
-    
-    file_path = filedialog.askopenfilename(
-        title="Select the results file",
-        filetypes=[("Data", "*.csv *.txt"), ("All Files", "*.*")]
-    )
-    
-    if file_path:
-        analyze_benders_results(file_path)
-    else:
-        print("Error: No file selected")
 
 method = True  # True if you want to use the GUI, False if you want to use the command line
 
