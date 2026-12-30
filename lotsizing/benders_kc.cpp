@@ -79,7 +79,6 @@
 #include <iostream>
 #include <filesystem>
 #include <queue>
-#include <set>
 #include <numeric>
 #include <functional>
 
@@ -209,17 +208,9 @@ struct Arc_Decision{
 	int j;      ///< Cumulative budget consumed up to period t     ($i <= j <= \Gamma$)
 	int type;   ///< Attack type: 0 = overstocking (downward shift), 1 = backordering (upward shift)
 
-	/// Equality operator used for deduplicating paths and candidate filtering.
+	/// Equality operator used for path comparison.
 	bool operator == (const Arc_Decision& other) const{
 		return (t == other.t && i == other.i && j == other.j && type == other.type);
-	}
-
-	/// Strict weak ordering used for fast O(log L) path deduplication in std::set<Path>.
-	bool operator < (const Arc_Decision& other) const{
-		if(t != other.t) return t < other.t;
-		if(i != other.i) return i < other.i;
-		if(j != other.j) return j < other.j;
-		return type < other.type;
 	}
 };
 
@@ -303,22 +294,36 @@ int calculate_L1_distance(const Path& pathA, const Path& pathB){
 }
 
 /**
- * @brief Recursive Depth-First Search (DFS) backtracking to extract Bellman-optimal paths
- *        ending at a given terminal state $(t, j)$ in the budget graph DAG.
+ * @brief Deterministic recursive Depth-First Search (DFS) backtracking to extract
+ *        Bellman-optimal paths ending at a given state $(t, j)$ in the budget graph DAG.
  *
  * Traverses the layered budget graph G backwards from period t down to the unique source
- * $v_0 = (0, 0)$, following only reachable predecessor states $(t - 1, i)$ satisfying the
- * Bellman optimality condition within tolerance eps:
+ * $v_0 = (0, 0)$, exploring feasible predecessors $i \in [0, i_{\text{end}}]$ in deterministic
+ * ascending order and following only reachable states $(t - 1, i)$ satisfying the Bellman
+ * optimality condition within tolerance `eps`:
  *     $|pi_{t, j} - (pi_{t-1, i} + c_{t-1, i, t, j}^{(\text{type})})| < eps$.
  *
- * Key safeguards:
- *   - Zero-deviation deduplication (`j == i`): when no budget is consumed at period t
- *     ($D_t^- = D_t^+ = \hat{D}_t$), Type 0 and Type 1 represent the exact same scenario;
- *     only a single branch is taken to prevent $2^T$ duplicate clone explosion.
- *   - Multi-order traversal (`order_mode`): supports ascending (`0`: late bias),
- *     descending (`1`: early bias), and shuffled (`2`: interior DAG coverage) predecessor order.
- *   - Exact deduplication & bounded work: uses `seen_paths` and a leaf-visit cap
- *     `visits_remaining` to guarantee unique paths in O(L * T * Gamma).
+ * Zero-deviation deduplication (`j == i`):
+ *   When no budget is consumed at period t ($D_t^- = D_t^+ = \hat{D}_t$), Type 0 and Type 1
+ *   arcs correspond to the exact same demand realization. Whenever both match (e.g., when
+ *   $X_t = \hat{D}_t$), only a single branch (Type 0) is explored to prevent a $2^T$ explosion
+ *   of duplicate clones that would saturate the pool limit `target_limit`.
+ *
+ * Because each transition $(i, \text{type})$ is visited at most once in a single deterministic
+ * pass from a given terminal node $(T, j)$, every extracted path is structurally unique by
+ * construction without requiring an auxiliary deduplication set.
+ *
+ * @param t            Current time layer t in {0, ..., T}.
+ * @param j            Current cumulative budget state j in {0, ..., Gamma}.
+ * @param pi_value     Forward DP potential table pi[t][j].
+ * @param costs        4D arc cost tensor costs[t][i][j][type].
+ * @param sol          Fixed master production plan (providing Delta_t).
+ * @param current_path Working stack of arcs along the current DFS branch.
+ * @param all_paths    Output vector appended with extracted chronological paths (from t = 1 to T).
+ * @param target_limit Upper bound on `all_paths.size()` at which the DFS stops immediately.
+ * @param eps          Numerical tolerance for Bellman equality checks.
+ *
+ * @complexity         O((target_limit - |all_paths_init|) * T * Gamma)
  */
 void extract_paths_dfs(
 			int t,
@@ -328,90 +333,85 @@ void extract_paths_dfs(
 			const Solution& sol,
 			Path& current_path,
 			vector<Path>& all_paths,
-			set<Path>& seen_paths,
 			int target_limit,
-			double eps,
-			int order_mode,
-			mt19937* rng_ptr,
-			int& visits_remaining){
+			double eps){
 
-	if((int)all_paths.size() >= target_limit || visits_remaining <= 0){
+	if((int)all_paths.size() >= target_limit){
 		return;
 	}
 
 	// Base case: reached source node v_0 = (0, 0); reverse branch to restore chronological order (1 .. T)
 	if(t == 0){
-		visits_remaining--;
 		Path reversed_path = current_path;
 		reverse(reversed_path.begin(), reversed_path.end());
-		if(seen_paths.insert(reversed_path).second){
-			all_paths.push_back(reversed_path);
-		}
+		all_paths.push_back(reversed_path);
 		return;
 	}
 
-	// Collect feasible Bellman-optimal predecessor transitions
+	// Explore reachable Bellman-optimal predecessors in deterministic ascending order (i = 0 .. i_end)
 	int i_end = (t == 1) ? 0 : j;
-	vector<pair<int, int> > branches;
-	if(order_mode == 1){
-		for(int i = i_end; i >= 0; i--){
-			if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
-			if(j <= i + sol.inst.deltat[t-1]){
-				bool match0 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps);
-				bool match1 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps);
-				if(match0) branches.push_back({i, 0});
-				if(match1 && !(j == i && match0)) branches.push_back({i, 1});
-			}
-		}
-	} else{
-		for(int i = 0; i <= i_end; i++){
-			if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
-			if(j <= i + sol.inst.deltat[t-1]){
-				bool match0 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps);
-				bool match1 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps);
-				if(match0) branches.push_back({i, 0});
-				if(match1 && !(j == i && match0)) branches.push_back({i, 1});
-			}
-		}
-		if(order_mode == 2 && rng_ptr != nullptr && branches.size() > 1){
-			shuffle(branches.begin(), branches.end(), *rng_ptr);
-		}
-	}
+	for(int i = 0; i <= i_end; i++){
+		if((int)all_paths.size() >= target_limit) break;
+		if(pi_value[t-1][i] <= NEG_INF / 2.0) continue;
+		if(j <= i + sol.inst.deltat[t-1]){
+			bool match0 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][0])) < eps);
+			bool match1 = (abs(pi_value[t][j] - (pi_value[t-1][i] + costs[t][i][j][1])) < eps);
 
-	for(const auto& br : branches){
-		if((int)all_paths.size() >= target_limit || visits_remaining <= 0) break;
-		Arc_Decision arc = {t, br.first, j, br.second};
-		current_path.push_back(arc);
-		extract_paths_dfs(t-1, br.first, pi_value, costs, sol, current_path, all_paths, seen_paths, target_limit, eps, order_mode, rng_ptr, visits_remaining);
-		current_path.pop_back();
+			if(match0){
+				Arc_Decision arc = {t, i, j, 0};
+				current_path.push_back(arc);
+				extract_paths_dfs(t-1, i, pi_value, costs, sol, current_path, all_paths, target_limit, eps);
+				current_path.pop_back();
+			}
+
+			// Zero-deviation deduplication: when j == i, Type 0 and Type 1 produce the exact same demand D_t = D_hat_t
+			if(match1 && !(j == i && match0) && (int)all_paths.size() < target_limit){
+				Arc_Decision arc = {t, i, j, 1};
+				current_path.push_back(arc);
+				extract_paths_dfs(t-1, i, pi_value, costs, sol, current_path, all_paths, target_limit, eps);
+				current_path.pop_back();
+			}
+		}
 	}
 }
 
 /**
- * @brief Extracts a diverse, deduplicated pool of up to `limit_number_paths` paths distributed
- *        fairly across all qualifying terminal nodes `terminals` at layer T.
+ * @brief Deterministically extracts up to `limit_number_paths` unique paths distributed
+ *        equitably across a set of distinct qualifying terminal nodes `terminals` at layer T.
  *
- * Prevents DFS truncation bias (where the first terminal and ascending order monopolize the
- * entire pool L) by:
- *   1. Allocating the budget L equitably across all terminals in `terminals` (redistributing
- *      any unused quota from sparse terminals to remaining ones).
- *   2. Splitting each terminal's quota across three traversal orders: ascending (late bias;
- *      guarantees that out_paths[0] is a valid optimal path), descending (early bias), and
- *      reproducibly shuffled (covering the interior of the DAG).
+ * Prevents terminal starvation (where the first terminal node alone saturates the entire DFS
+ * limit L) by partitioning the remaining path budget evenly across the remaining terminals:
+ *     term_quota = ceil(remaining_budget / remaining_terminals)
+ * and automatically redistributing any unused quota from sparse terminals to subsequent ones.
+ *
+ * Properties:
+ *   - Purely deterministic: introduces no randomness into deterministic heuristics (KCOG, KCOGL, BAN).
+ *   - Duplicate-free by construction: distinct terminal nodes j at layer T produce disjoint path
+ *     sets, and each terminal is traversed once by a single deterministic DFS pass.
+ *   - Convergence-safe: when called on `opt_terminals` (non-empty), `out_paths[0]` is guaranteed
+ *     to be a strictly Bellman-optimal worst-case path.
+ *
+ * @param terminals          Distinct qualifying terminal budget indices j in {0, ..., Gamma} at layer T.
+ * @param pi_value           Forward DP potential table pi[t][j].
+ * @param costs              4D arc cost tensor costs[t][i][j][type].
+ * @param sol                Fixed master production plan.
+ * @param out_paths          Output vector appended with up to `limit_number_paths` unique paths.
+ * @param limit_number_paths Maximum number of new paths L to append to `out_paths`.
+ * @param eps                Numerical tolerance for Bellman equality checks.
+ *
+ * @complexity               O(limit_number_paths * T * Gamma)
  */
-void extract_diverse_paths_from_terminals(
+void extract_paths_from_terminals(
 		const vector<int>& terminals,
 		const vector<vector<double> >& pi_value,
 		const vector<vector<vector<vector<double> > > >& costs,
 		const Solution& sol,
 		vector<Path>& out_paths,
 		int limit_number_paths,
-		double eps,
-		mt19937& rng){
+		double eps){
 
 	if(terminals.empty() || limit_number_paths <= 0) return;
 
-	set<Path> seen_paths(out_paths.begin(), out_paths.end());
 	Path current_path_buffer;
 	int total_target = (int)out_paths.size() + limit_number_paths;
 	int K = (int)terminals.size();
@@ -424,24 +424,7 @@ void extract_diverse_paths_from_terminals(
 		int term_quota = max(1, (remaining_budget + remaining_terms - 1) / remaining_terms);
 		int term_cap = min(total_target, (int)out_paths.size() + term_quota);
 
-		int q_asc  = max(1, term_quota / 3);
-		int q_desc = max(1, term_quota / 3);
-
-		int cap_asc = min(term_cap, (int)out_paths.size() + q_asc);
-		int visits = max(2 * q_asc, 20);
-		extract_paths_dfs(sol.inst.T, terminals[idx], pi_value, costs, sol, current_path_buffer, out_paths, seen_paths, cap_asc, eps, 0, nullptr, visits);
-
-		if((int)out_paths.size() < term_cap){
-			int cap_desc = min(term_cap, (int)out_paths.size() + q_desc);
-			visits = max(2 * q_desc, 20);
-			extract_paths_dfs(sol.inst.T, terminals[idx], pi_value, costs, sol, current_path_buffer, out_paths, seen_paths, cap_desc, eps, 1, nullptr, visits);
-		}
-
-		if((int)out_paths.size() < term_cap){
-			int q_rem = term_cap - (int)out_paths.size();
-			visits = max(4 * q_rem, 50);
-			extract_paths_dfs(sol.inst.T, terminals[idx], pi_value, costs, sol, current_path_buffer, out_paths, seen_paths, term_cap, eps, 2, &rng, visits);
-		}
+		extract_paths_dfs(sol.inst.T, terminals[idx], pi_value, costs, sol, current_path_buffer, out_paths, term_cap, eps);
 	}
 }
 
@@ -1625,7 +1608,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDK(const Solution&
 	vector<Path> candidates_path;
 	vector<Path> selected_paths;
 
-	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, rng);
+	extract_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps);
 
 	if(!optimal_paths.empty()){					// Convergence guarantee: keep first optimal path
 		selected_paths.push_back(optimal_paths[0]);
@@ -1636,7 +1619,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDK(const Solution&
 	}
 
 	// Extract strictly sub-optimal paths with their own dedicated quota L (not starved by optimal_paths)
-	extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, subopt_paths, limit_number_paths, eps, rng);
+	extract_paths_from_terminals(subopt_terminals, pi_value, costs, sol, subopt_paths, limit_number_paths, eps);
 	for(const auto& p : subopt_paths){
 		candidates_path.push_back(p);
 	}
@@ -1716,7 +1699,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDKL(const Solution
 	vector<Path> optimal_paths;
 	vector<Path> selected_paths;
 
-	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, rng);
+	extract_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps);
 
 	if(!optimal_paths.empty()){
 		std::shuffle(std::begin(optimal_paths), std::end(optimal_paths), rng); 	// Choose N random optimal paths
@@ -1727,7 +1710,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_RDKL(const Solution
 	}
 
 	if((int)selected_paths.size() < nb_path_to_select){							// Complete with random sub-optimal paths
-		extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, candidates_path, limit_number_paths, eps, rng);
+		extract_paths_from_terminals(subopt_terminals, pi_value, costs, sol, candidates_path, limit_number_paths, eps);
 
 		if(!candidates_path.empty()){
 			std::shuffle(std::begin(candidates_path), std::end(candidates_path), rng);
@@ -2048,7 +2031,6 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OG(const Solution& 
 
 	// ========================== Backtrack
 	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
-	mt19937 local_rng(42);	// Deterministic local seed for interior DAG exploration
 
 	vector<int> opt_terminals, subopt_terminals;
 	for(int i = 0; i < sol.inst.Gamma+1; i++){
@@ -2065,7 +2047,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OG(const Solution& 
 	vector<Path> candidates_path;
 	vector<Path> selected_paths;
 
-	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, local_rng);
+	extract_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps);
 
 	if(!optimal_paths.empty()){					// Convergence guarantee: take first optimal path
 		selected_paths.push_back(optimal_paths[0]);
@@ -2075,7 +2057,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OG(const Solution& 
 	}
 
 	// Extract strictly sub-optimal paths with their own dedicated quota L (not starved by optimal_paths)
-	extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, subopt_paths, limit_number_paths, eps, local_rng);
+	extract_paths_from_terminals(subopt_terminals, pi_value, costs, sol, subopt_paths, limit_number_paths, eps);
 	for(const auto& p : subopt_paths){
 		candidates_path.push_back(p);
 	}
@@ -2153,7 +2135,6 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution&
 
 	// ========================== Backtrack
 	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
-	mt19937 local_rng(42);	// Deterministic local seed for interior DAG exploration
 
 	vector<int> opt_terminals, subopt_terminals;
 	for(int i = 0; i < sol.inst.Gamma+1; i++){
@@ -2169,7 +2150,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution&
 	vector<Path> optimal_paths;
 	vector<Path> selected_paths;
 
-	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps, local_rng);
+	extract_paths_from_terminals(opt_terminals, pi_value, costs, sol, optimal_paths, limit_number_paths, eps);
  
 	if(!optimal_paths.empty()){					// MaxMin on the optimal set
 		selected_paths.push_back(optimal_paths[0]);
@@ -2197,7 +2178,7 @@ vector<vector<vector<vector<int> > > > KC_benders_Subproblem_OGL(const Solution&
 	}
 
 	if((int)selected_paths.size() < nb_path_to_select){	// Complete with sub-optimal paths
-		extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, candidates_path, limit_number_paths, eps, local_rng);
+		extract_paths_from_terminals(subopt_terminals, pi_value, costs, sol, candidates_path, limit_number_paths, eps);
 
 		if(!candidates_path.empty()){					// MaxMin L1 distance on the sub-optimal set
 			while((int)selected_paths.size() < nb_path_to_select && !candidates_path.empty()){
@@ -2779,10 +2760,11 @@ vector<Solution_ADV> BA_benders_Subproblem_Unique_Dual(const Solution& sol, doub
 /**
  * @brief Adversarial subproblem for BAN (non-factorized multi-scenario BA extracting up to N scenarios).
  *
- * Uses diversified DFS backtracking to collect up to N = nb_path_to_select explicit
- * scenarios: strictly optimal paths first (guaranteed worst-case cut at index 0), completed if
- * needed by suboptimal paths with terminal potential >= sub_OPT = LB + tau * (UB - LB).
- * Each path is converted back into an explicit cumulative demand vector D in U for BA_benders_Master.
+ * Uses deterministic DFS backtracking distributed across qualifying terminal nodes to collect up
+ * to N = nb_path_to_select explicit scenarios: strictly optimal paths first (guaranteed worst-case
+ * cut at index 0), completed if needed by suboptimal paths with terminal potential
+ * >= sub_OPT = LB + tau * (UB - LB). Each path is converted back into an explicit cumulative
+ * demand vector D in U for BA_benders_Master.
  *
  * @param sol               Fixed master production plan (X, Y).
  * @param approx_coeff      Relaxation coefficient tau in [0, 1].
@@ -2801,7 +2783,6 @@ vector<Solution_ADV> BA_benders_Subproblem_N(const Solution& sol, double approx_
 	
 	// ========================== Backtrack
 	double sub_OPT = compute_relaxation_bound(sol.obj_val, ub_cost, approx_coeff);
-	mt19937 local_rng(42);
 
 	vector<int> opt_terminals, subopt_terminals;
 	for(int i = 0; i < sol.inst.Gamma+1; i++){
@@ -2814,11 +2795,11 @@ vector<Solution_ADV> BA_benders_Subproblem_N(const Solution& sol, double approx_
 	}
 
 	vector<Path> collected_paths;
-	extract_diverse_paths_from_terminals(opt_terminals, pi_value, costs, sol, collected_paths, nb_path_to_select, eps, local_rng);
+	extract_paths_from_terminals(opt_terminals, pi_value, costs, sol, collected_paths, nb_path_to_select, eps);
 
 	if((int)collected_paths.size() < nb_path_to_select){	// Complete with sub-optimal paths
 		int remaining = nb_path_to_select - (int)collected_paths.size();
-		extract_diverse_paths_from_terminals(subopt_terminals, pi_value, costs, sol, collected_paths, remaining, eps, local_rng);
+		extract_paths_from_terminals(subopt_terminals, pi_value, costs, sol, collected_paths, remaining, eps);
 	}
 	
 	vector<Solution_ADV> adv_scenarios;
