@@ -1,0 +1,91 @@
+toy_instances/toy_instance_8.txt 101 90 
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+BA-----done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+BAN----done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+BAUl---done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+BAUe---done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+BAUD---done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCA----done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCF----done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCRDK--done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCRDKL-done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCUl---done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCUe---done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCUD---done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCOG---done (Obj:3228)
+Iteration 2 - Master Obj (LB): 3228 | Subproblem Cost (UB): 3228
+
+KCOGL--done (Obj:3228)
+
+Convergence: Valid quality (max_diff=2.24099e-09)
+
+toy_instances/toy_instance_9.txt 1 90 
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+BA-----done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+BAN----done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+BAUl---done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+BAUe---done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+BAUD---done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCA----done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCF----done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCRDK--done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCRDKL-done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCUl---done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCUe---done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCUD---done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCOG---done (Obj:-21733)
+Iteration 2 - Master Obj (LB): -21733 | Subproblem Cost (UB): -21733
+
+KCOGL--done (Obj:-21733)
+
+Convergence: Valid quality (max_diff=3.7835e-10)
