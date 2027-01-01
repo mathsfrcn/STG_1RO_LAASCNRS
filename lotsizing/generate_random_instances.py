@@ -62,25 +62,31 @@ def generate_random_instance(
     use_periodicity: bool,
     start_in_period: bool,
     timespan_period: int,
-    read_instance_rd_lb: float,
-    read_instance_rd_ub: float,
+    cap_factor_lb: float,
+    cap_factor_ub: float,
+    tbo_lb: float,
+    tbo_ub: float,
 ):
     """Generate and serialize a single synthetic robust CLSP instance.
 
-    The instance is constructed in four stages:
+    The instance is constructed in four stages following standard CLSP literature
+    (Bitran & Yanasse 1982; Trigeiro et al. 1989; Portoleau et al. [1, 2]):
       1. **Multi-product marginal demand**: For each reference i in {1, ..., nb_items}
          and period p in {1, ..., T}, draws a Bernoulli activation (with probability
          `demand_prob` in peak quarters and `1 - demand_prob` in off-peak quarters when
          `use_periodicity=True`) plus uniform integer noise in {0, 1}. Products are
          aggregated into a single-item demand profile d_t = sum_i d_{i, t}, D_t = cumsum(d_t).
-      2. **Stationary cost parameters**: Draws the reference holding cost
-         cI ~ U(1, 10) + margin_settings (truncated to int), and draws backorder penalty cB,
-         fixed setup cost cP, and unit selling price bP independently in [cI/2, 3*cI/2]
-         (following the relative cost scaling of Portoleau et al. [2]).
+      2. **Stationary cost parameters (TBO-calibrated CLSP)**:
+         - Holding cost cI ~ U(1, 10) + margin_settings (truncated to int).
+         - Backorder penalty cB and unit selling price bP ~ U[cI/2, 3*cI/2] [2].
+         - Fixed setup cost cP calibrated via the Time-Between-Orders (EOQ) formula
+           cP = 0.5 * TBO^2 * cI * d_bar with TBO ~ U[tbo_lb, tbo_ub] (e.g., 2.0..3.5 periods),
+           ensuring non-trivial binary lot-sizing decisions y_t in {0, 1}.
       3. **Marginal production capacity bounds (CLSP)**: For each period t, draws the
          per-period production capacity C_t uniformly in
-         [int(ub * d_hat_t), int(ub * d_hat_t) + int(lb * d_hat_t)]
-         (e.g., [0.8 * d_hat_t, 1.2 * d_hat_t] for lb=0.4, ub=0.8, matching ROADEF 2022 [2]).
+         [int(cap_factor_lb * d_bar), int(cap_factor_ub * d_bar)] relative to the
+         average per-period demand d_bar (yielding ~50%-70% average utilization, tight in
+         peak quarters and allowing lot-grouping & safety stock in off-peak quarters).
          In the master MILP, this enforces 0 <= X_t - X_{t-1} <= C_t * y_t.
       4. **Non-overlapping uncertainty bounds Delta_t**: Draws integer Delta_t uniformly in
          [0, max_delta_t] where max_delta_t = floor(min(d_hat_t, d_hat_{t+1}) / 2) for interior
@@ -108,10 +114,14 @@ def generate_random_instance(
         otherwise starts in an off-peak period.
     timespan_period : int
         Duration (in periods) of each seasonal half-cycle (e.g., 13 weeks = 1 quarter).
-    read_instance_rd_lb : float
-        Relative width factor A/d_hat_t for the marginal capacity sampling interval.
-    read_instance_rd_ub : float
-        Relative lower-bound factor B/d_hat_t for the marginal capacity sampling interval.
+    cap_factor_lb : float
+        Lower multiplier of average marginal demand d_bar for per-period capacity C_t.
+    cap_factor_ub : float
+        Upper multiplier of average marginal demand d_bar for per-period capacity C_t.
+    tbo_lb : float
+        Lower bound on target Time Between Orders (periods per lot) for calibrating cP.
+    tbo_ub : float
+        Upper bound on target Time Between Orders (periods per lot) for calibrating cP.
     """
     with open(file_path, 'w') as f:
         # Header: planning horizon T and number of product references
@@ -153,30 +163,37 @@ def generate_random_instance(
         # Aggregate all product references into single-item marginal (d_hat_t) and cumulative (D_hat_t) demands
         dt = dt_matrix.sum(axis=0)
         Dt = np.cumsum(dt)
+        d_bar = float(np.mean(dt))
         
         # -------------------------------------------------------------------------
         # 2. Stationary cost parameters: cI (holding), cB (backorder), cP (setup), bP (selling price)
+        #    Setup cost cP is calibrated via the classic CLSP Time-Between-Orders (EOQ) formula:
+        #        cP = 0.5 * TBO^2 * cI * d_bar   with TBO ~ U[tbo_lb, tbo_ub]
+        #    so that lot-grouping decisions (y_t in {0, 1}) are genuinely active and non-trivial.
         # -------------------------------------------------------------------------
         cI: int = int(random.uniform(1, 10) + margin_settings)
-        cB: int = int(random.uniform(cI/2, (3*cI)/2))
-        cP: int = int(random.uniform(cI/2, (3*cI)/2))
-        bP: int = int(random.uniform(cI/2, (3*cI)/2))
+        cB: int = int(random.uniform(cI / 2, (3 * cI) / 2))
+        bP: int = int(random.uniform(cI / 2, (3 * cI) / 2))
+        tbo: float = random.uniform(tbo_lb, tbo_ub)
+        cP: int = max(cI, int(round(0.5 * (tbo ** 2) * cI * max(1.0, d_bar))))
         f.write(f"{cI} {cB} {cP} {bP}\n")
 
         # -------------------------------------------------------------------------
-        # 3. Per-period marginal production capacity upper bounds C_t (CLSP, ROADEF 2022 [2])
-        #    Drawn uniformly in [int(ub * d_hat_t), int(ub * d_hat_t) + int(lb * d_hat_t)]
+        # 3. Per-period marginal production capacity upper bounds C_t (CLSP)
+        #    Drawn uniformly in [int(cap_factor_lb * d_bar), int(cap_factor_ub * d_bar)]
+        #    relative to the mean per-period demand d_bar: allows lot-grouping and safety
+        #    stocks while remaining capacity-constrained (especially during peak quarters).
         #    Enforces 0 <= x_t = X_t - X_{t-1} <= C_t * y_t in both BA and KC masters.
         # -------------------------------------------------------------------------
         C = np.zeros(nb_periods, dtype=int)
+        cap_lo = max(1, int(round(cap_factor_lb * d_bar)))
+        cap_hi = max(cap_lo, int(round(cap_factor_ub * d_bar)))
         
         for t in range(nb_periods):
-            if dt[t] == 0:
+            if d_bar <= 0:
                 C[t] = 0
             else:
-                A = int(read_instance_rd_lb * dt[t])
-                B = int(read_instance_rd_ub * dt[t])
-                C[t] = random.randint(B, B + A)
+                C[t] = random.randint(cap_lo, cap_hi)
         
         f.write(" ".join(map(str, C)) + "\n")
 
@@ -210,8 +227,10 @@ def main(outdir: str,
          use_periodicity: bool, 
          start_in_period: bool, 
          timespan_period: int, 
-         read_instance_rd_lb: float, 
-         read_instance_rd_ub: float):
+         cap_factor_lb: float, 
+         cap_factor_ub: float,
+         tbo_lb: float,
+         tbo_ub: float):
     """Validate configuration, clean `outdir`, and generate a batch of synthetic instances.
 
     Removes any pre-existing files directly inside `outdir` before writing
@@ -237,10 +256,14 @@ def main(outdir: str,
         Start in peak (True) or off-peak (False) season.
     timespan_period : int
         Seasonal cycle half-length, strictly between 0 and `nb_periods`.
-    read_instance_rd_lb : float
-        Capacity interval width ratio (must satisfy 0 < lb < ub < 1).
-    read_instance_rd_ub : float
-        Capacity interval lower-bound ratio (must satisfy 0 < lb < ub < 1).
+    cap_factor_lb : float
+        Lower capacity multiplier relative to average demand d_bar (> 0).
+    cap_factor_ub : float
+        Upper capacity multiplier relative to average demand d_bar (>= cap_factor_lb).
+    tbo_lb : float
+        Lower bound on target Time Between Orders (> 0).
+    tbo_ub : float
+        Upper bound on target Time Between Orders (>= tbo_lb).
     """
     if (not outdir
             or (type(use_periodicity) is not bool)
@@ -249,7 +272,8 @@ def main(outdir: str,
             or (nb_periods <= 0) 
             or (nb_items <= 0)
             or (margin_settings <= 0)
-            or not (0 < read_instance_rd_lb < read_instance_rd_ub < 1)
+            or not (0 < cap_factor_lb <= cap_factor_ub)
+            or not (0 < tbo_lb <= tbo_ub)
             or not (0 < demand_prob <= 1)
             or not (0 < timespan_period < nb_periods)):
         print("Error: Invalid configuration")
@@ -264,7 +288,11 @@ def main(outdir: str,
 
         for i in range(1, nb_instances+1):
             file_path: str = f"{outdir}/toy_instance_{i}.txt"
-            generate_random_instance(file_path, nb_periods, nb_items, margin_settings, demand_prob, use_periodicity, start_in_period, timespan_period, read_instance_rd_lb, read_instance_rd_ub)
+            generate_random_instance(
+                file_path, nb_periods, nb_items, margin_settings, demand_prob,
+                use_periodicity, start_in_period, timespan_period,
+                cap_factor_lb, cap_factor_ub, tbo_lb, tbo_ub
+            )
 
         print("Succes: Generation complete")
 
@@ -274,15 +302,21 @@ def main(outdir: str,
 # =====================================================================================
 
 outdir = "toy_instances"
-use_periodicity: bool      = True   # Enable quarterly seasonality
-start_in_period: bool      = True   # Begin horizon in a high-demand quarter
-timespan_period: int       = 13     # Half-cycle duration in weeks (13 weeks = 1 quarter), in (0, nb_periods)
-nb_instances: int          = 15     # Number of i.i.d. instances to generate
-nb_periods: int            = 52     # Planning horizon T = 52 weeks (1 year)
-nb_items: int              = 30     # Number of aggregated product references
-margin_settings: int       = 10     # Holding cost cI drawn in [margin_settings + 1, margin_settings + 10)
-demand_prob: float         = 0.7    # Peak-period Bernoulli demand probability (off-peak = 1 - demand_prob)
-read_instance_rd_lb: float = 0.4    # Relative width A/d_hat_t (yields [0.8 * d_hat_t, 1.2 * d_hat_t] with ub = 0.8)
-read_instance_rd_ub: float = 0.8    # Relative lower bound B/d_hat_t of per-period marginal production capacity
+use_periodicity: bool = True   # Enable quarterly seasonality
+start_in_period: bool = True   # Begin horizon in a high-demand quarter
+timespan_period: int  = 13     # Half-cycle duration in weeks (13 weeks = 1 quarter), in (0, nb_periods)
+nb_instances: int     = 15     # Number of i.i.d. instances to generate
+nb_periods: int       = 52     # Planning horizon T = 52 weeks (1 year)
+nb_items: int         = 30     # Number of aggregated product references
+margin_settings: int  = 10     # Holding cost cI drawn in [margin_settings + 1, margin_settings + 10)
+demand_prob: float    = 0.7    # Peak-period Bernoulli demand probability (off-peak = 1 - demand_prob)
+cap_factor_lb: float  = 1.4    # Lower capacity bound C_t >= 1.4 * d_bar (~55%-65% average utilization)
+cap_factor_ub: float  = 2.0    # Upper capacity bound C_t <= 2.0 * d_bar (allows lot-grouping & safety stock)
+tbo_lb: float         = 2.0    # Min Time Between Orders (periods/lot) to calibrate fixed setup cost cP
+tbo_ub: float         = 3.5    # Max Time Between Orders (periods/lot) to calibrate fixed setup cost cP
 
-main(outdir, nb_instances, nb_periods, nb_items, margin_settings, demand_prob, use_periodicity, start_in_period, timespan_period, read_instance_rd_lb, read_instance_rd_ub)
+main(
+    outdir, nb_instances, nb_periods, nb_items, margin_settings, demand_prob,
+    use_periodicity, start_in_period, timespan_period,
+    cap_factor_lb, cap_factor_ub, tbo_lb, tbo_ub
+)

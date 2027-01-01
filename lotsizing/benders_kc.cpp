@@ -3170,6 +3170,37 @@ void print_monte_carlo(const string& name, const Benders_Result& res, int num_sc
 	cout << "Theoretical worst-case cost (Benders): " << res.obj_value << endl;
 }
 
+/**
+ * @brief Prints compact CLSP structural diagnostics for a Benders solution to verify that
+ *        instances are non-trivial (active binary setups, non-saturated capacity, real Benders loop).
+ */
+void print_clsp_diagnostics(const Benders_Result& res){
+	const Solution& sol = res.final_solution;
+	const Instance& inst = sol.inst;
+	int active_setups = 0;
+	double total_cap = 0.0;
+	for(int t = 0; t < inst.T; t++){
+		if(sol.Yt[t] > 0) active_setups++;
+		total_cap += inst.cap[t];
+	}
+	double total_prod = sol.Xt.empty() ? 0.0 : sol.Xt.back();
+	double total_dem = inst.Dt.empty() ? 0.0 : inst.Dt.back();
+	double setup_pct = (inst.T > 0) ? (100.0 * active_setups / inst.T) : 0.0;
+	double cap_util  = (total_cap > 0.0) ? (100.0 * total_prod / total_cap) : 0.0;
+	double d_bar     = (inst.T > 0) ? (total_dem / inst.T) : 0.0;
+	double theo_tbo  = (inst.cI > 0 && d_bar > 0.0) ? sqrt((2.0 * inst.cP) / (inst.cI * d_bar)) : 0.0;
+	double avg_lot   = (active_setups > 0) ? (total_prod / active_setups) : 0.0;
+
+	cout << "  [CLSP Diag] cI=" << inst.cI << " cB=" << inst.cB << " cP=" << inst.cP << " bP=" << inst.bP
+		 << " (TBO=" << fixed << setprecision(2) << theo_tbo << ")"
+		 << " | Setups: " << active_setups << "/" << inst.T << " (" << setprecision(1) << setup_pct << "%)"
+		 << " | Avg lot: " << avg_lot
+		 << " | Prod/Dem: " << setprecision(0) << total_prod << "/" << total_dem
+		 << " | Cap util: " << setprecision(1) << cap_util << "%"
+		 << " | BA iter=" << res.iter << " (M=" << setprecision(3) << res.time_master << "s, S=" << res.time_subproblem << "s)"
+		 << defaultfloat << endl;
+}
+
 // ========================================================================================================================================================================================================
 // ========================================================================================================================================================================================================
 // ================================================================================================= Main =================================================================================================
@@ -3366,6 +3397,7 @@ int main(int argc, const char* argv[]){
 			// Run all methods
 			Benders_Result res_BA     = BA_benders_Main(inst, eps, max_iter, max_time_s);
 			cout << "\nBA-----done (Obj:" << res_BA.obj_value << ")" << endl;
+			print_clsp_diagnostics(res_BA);
 
 			Benders_Result res_BAN    = BAO_benders_Main(inst, approx_coeff, BAO_Method::BAN, nb_path_to_select, eps, max_iter, max_time_s);
 			cout << "\nBAN----done (Obj:" << res_BAN.obj_value << ")" << endl;
