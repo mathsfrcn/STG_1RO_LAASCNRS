@@ -31,7 +31,20 @@
              [3] R. Guillaume, A. Kasperski, and P. Zieliński, "Production planning
                  under demand uncertainty: a budgeted uncertainty approach",
                  Operations Research Proceedings 2019, Springer, pp. 431–437, 2020.
-             [4] M. Francine-Habas, "Amélioration des méthodes de Benders pour un
+             [4] W. W. Trigeiro, L. J. Thomas, and J. O. McClain, "Capacitated lot
+                 sizing with setup times", Management Science, 35(3):353–366, 1989.
+             [5] N. Absi and S. Kedad-Sidhoum, "MIP-based heuristics for multi-item
+                 capacitated lot-sizing problem with setup times and shortage costs",
+                 RAIRO-Operations Research, 41(2):171–192, 2007; and "The multi-item
+                 capacitated lot-sizing problem with setup times and shortage costs",
+                 European Journal of Operational Research, 185(3):1351–1374, 2008.
+             [6] D. Aksen, K. Altınkemer, and S. Chand, "The single-item lot-sizing
+                 problem with immediate lost sales", European Journal of Operational
+                 Research, 147(3):558–566, 2003.
+             [7] N. Brahimi, N. Absi, S. Dauzère-Pérès, and A. Nordli, "Single-item
+                 dynamic lot-sizing problems: An updated survey", European Journal of
+                 Operational Research, 263(3):838–863, 2017.
+             [8] M. Francine-Habas, "Amélioration des méthodes de Benders pour un
                  problème de planification robuste sous incertitude", Research report,
                  LAAS-CNRS / IRIT-CNRS / ANITI, University of Toulouse, 2026.
 
@@ -66,62 +79,41 @@ def generate_random_instance(
     cap_factor_ub: float,
     tbo_lb: float,
     tbo_ub: float,
+    cb_factor_lb: float,
+    cb_factor_ub: float,
+    bp_factor_lb: float,
+    bp_factor_ub: float,
 ):
     """Generate and serialize a single synthetic robust CLSP instance.
 
     The instance is constructed in four stages following standard CLSP literature
-    (Bitran & Yanasse 1982; Trigeiro et al. 1989; Portoleau et al. [1, 2]):
+    (Trigeiro et al. 1989 [4]; Absi & Kedad-Sidhoum 2007/2008 [5]; Aksen et al. 2003 [6];
+    Brahimi et al. 2017 [7]; Portoleau et al. 2022 [1, 2]):
       1. **Multi-product marginal demand**: For each reference i in {1, ..., nb_items}
          and period p in {1, ..., T}, draws a Bernoulli activation (with probability
          `demand_prob` in peak quarters and `1 - demand_prob` in off-peak quarters when
          `use_periodicity=True`) plus uniform integer noise in {0, 1}. Products are
          aggregated into a single-item demand profile d_t = sum_i d_{i, t}, D_t = cumsum(d_t).
-      2. **Stationary cost parameters (TBO-calibrated CLSP)**:
+      2. **Stationary cost parameters (literature-calibrated CLSP)**:
          - Holding cost cI ~ U(1, 10) + margin_settings (truncated to int).
-         - Backorder penalty cB and unit selling price bP ~ U[cI/2, 3*cI/2] [2].
-         - Fixed setup cost cP calibrated via the Time-Between-Orders (EOQ) formula
-           cP = 0.5 * TBO^2 * cI * d_bar with TBO ~ U[tbo_lb, tbo_ub] (e.g., 2.0..3.5 periods),
-           ensuring non-trivial binary lot-sizing decisions y_t in {0, 1}.
-      3. **Marginal production capacity bounds (CLSP)**: For each period t, draws the
+         - Backorder penalty cB ~ U[cb_factor_lb * cI, cb_factor_ub * cI] (Absi &
+           Kedad-Sidhoum [5]: shortage strictly more expensive than holding).
+         - Unit selling price bP ~ U[bp_factor_lb * cI, bp_factor_ub * cI] (Aksen et al. [6]:
+           sufficiently above average unit production+holding cost ~ TBO * cI for economic viability).
+         - Fixed setup cost cP calibrated via the EOQ Time-Between-Orders formula [4]:
+           cP = 0.5 * TBO^2 * cI * d_bar with TBO ~ U[tbo_lb, tbo_ub]
+           ("low" profile: [1.5, 2.5]; "medium" profile: [2.5, 3.5]).
+      3. **Marginal production capacity bounds (CLSP [4])**: For each period t, draws the
          per-period production capacity C_t uniformly in
-         [int(cap_factor_lb * d_bar), int(cap_factor_ub * d_bar)] relative to the
-         average per-period demand d_bar (yielding ~50%-70% average utilization, tight in
-         peak quarters and allowing lot-grouping & safety stock in off-peak quarters).
+         [round(cap_factor_lb * d_bar), round(cap_factor_ub * d_bar)] relative to the
+         average per-period demand d_bar (e.g., [1.3, 1.9] => ~60%-70% average utilization,
+         tight in peak quarters while allowing lot-grouping & safety stock).
          In the master MILP, this enforces 0 <= X_t - X_{t-1} <= C_t * y_t.
       4. **Non-overlapping uncertainty bounds Delta_t**: Draws integer Delta_t uniformly in
          [0, max_delta_t] where max_delta_t = floor(min(d_hat_t, d_hat_{t+1}) / 2) for interior
          periods. Because Delta_t + Delta_{t+1} <= d_hat_{t+1} = D_hat_{t+1} - D_hat_t, the
          cumulative intervals [D_hat_t - Delta_t, D_hat_t + Delta_t] are guaranteed pairwise
          non-overlapping, ensuring D_t <= D_{t+1} for every path in the budget graph [2, 3].
-
-    Parameters
-    ----------
-    file_path : str
-        Destination path of the generated instance text file.
-    nb_periods : int
-        Planning horizon length T (e.g., 52 weeks).
-    nb_items : int
-        Number of distinct product references aggregated into the single-item problem.
-    margin_settings : int
-        Baseline offset added to the holding cost cI (sets the cost order of magnitude).
-    demand_prob : float
-        Bernoulli demand probability in (0, 1] during active/peak periods.
-    use_periodicity : bool
-        If True, alternates peak (`demand_prob`) and off-peak (`1 - demand_prob`) regimes
-        every `timespan_period` periods.
-    start_in_period : bool
-        If True (and `use_periodicity=True`), starts the horizon in a peak period;
-        otherwise starts in an off-peak period.
-    timespan_period : int
-        Duration (in periods) of each seasonal half-cycle (e.g., 13 weeks = 1 quarter).
-    cap_factor_lb : float
-        Lower multiplier of average marginal demand d_bar for per-period capacity C_t.
-    cap_factor_ub : float
-        Upper multiplier of average marginal demand d_bar for per-period capacity C_t.
-    tbo_lb : float
-        Lower bound on target Time Between Orders (periods per lot) for calibrating cP.
-    tbo_ub : float
-        Upper bound on target Time Between Orders (periods per lot) for calibrating cP.
     """
     with open(file_path, 'w') as f:
         # Header: planning horizon T and number of product references
@@ -167,13 +159,15 @@ def generate_random_instance(
         
         # -------------------------------------------------------------------------
         # 2. Stationary cost parameters: cI (holding), cB (backorder), cP (setup), bP (selling price)
-        #    Setup cost cP is calibrated via the classic CLSP Time-Between-Orders (EOQ) formula:
-        #        cP = 0.5 * TBO^2 * cI * d_bar   with TBO ~ U[tbo_lb, tbo_ub]
-        #    so that lot-grouping decisions (y_t in {0, 1}) are genuinely active and non-trivial.
+        #    - Holding cost cI: baseline scale parameter
+        #    - Backorder cost cB: calibrated above cI (Absi & Kedad-Sidhoum 2007/2008 [5])
+        #    - Selling price bP: calibrated above amortized unit cost ~ TBO * cI (Aksen et al. 2003 [6])
+        #    - Setup cost cP: EOQ Time-Between-Orders formula (Trigeiro et al. 1989 [4]):
+        #          cP = 0.5 * TBO^2 * cI * d_bar   with TBO ~ U[tbo_lb, tbo_ub]
         # -------------------------------------------------------------------------
         cI: int = int(random.uniform(1, 10) + margin_settings)
-        cB: int = int(random.uniform(cI / 2, (3 * cI) / 2))
-        bP: int = int(random.uniform(cI / 2, (3 * cI) / 2))
+        cB: int = int(round(random.uniform(cb_factor_lb * cI, cb_factor_ub * cI)))
+        bP: int = int(round(random.uniform(bp_factor_lb * cI, bp_factor_ub * cI)))
         tbo: float = random.uniform(tbo_lb, tbo_ub)
         cP: int = max(cI, int(round(0.5 * (tbo ** 2) * cI * max(1.0, d_bar))))
         f.write(f"{cI} {cB} {cP} {bP}\n")
@@ -230,40 +224,15 @@ def main(outdir: str,
          cap_factor_lb: float, 
          cap_factor_ub: float,
          tbo_lb: float,
-         tbo_ub: float):
+         tbo_ub: float,
+         cb_factor_lb: float,
+         cb_factor_ub: float,
+         bp_factor_lb: float,
+         bp_factor_ub: float):
     """Validate configuration, clean `outdir`, and generate a batch of synthetic instances.
 
     Removes any pre-existing files directly inside `outdir` before writing
     `toy_instance_1.txt` through `toy_instance_{nb_instances}.txt`.
-
-    Parameters
-    ----------
-    outdir : str
-        Target directory where generated `.txt` instance files are written.
-    nb_instances : int
-        Number of independent instances to generate (> 0).
-    nb_periods : int
-        Planning horizon length T (> 0).
-    nb_items : int
-        Number of product references per instance (> 0).
-    margin_settings : int
-        Holding cost baseline offset (> 0).
-    demand_prob : float
-        Peak-period Bernoulli demand probability in (0, 1].
-    use_periodicity : bool
-        Enable/disable seasonal demand periodicity.
-    start_in_period : bool
-        Start in peak (True) or off-peak (False) season.
-    timespan_period : int
-        Seasonal cycle half-length, strictly between 0 and `nb_periods`.
-    cap_factor_lb : float
-        Lower capacity multiplier relative to average demand d_bar (> 0).
-    cap_factor_ub : float
-        Upper capacity multiplier relative to average demand d_bar (>= cap_factor_lb).
-    tbo_lb : float
-        Lower bound on target Time Between Orders (> 0).
-    tbo_ub : float
-        Upper bound on target Time Between Orders (>= tbo_lb).
     """
     if (not outdir
             or (type(use_periodicity) is not bool)
@@ -274,6 +243,8 @@ def main(outdir: str,
             or (margin_settings <= 0)
             or not (0 < cap_factor_lb <= cap_factor_ub)
             or not (0 < tbo_lb <= tbo_ub)
+            or not (0 < cb_factor_lb <= cb_factor_ub)
+            or not (0 < bp_factor_lb <= bp_factor_ub)
             or not (0 < demand_prob <= 1)
             or not (0 < timespan_period < nb_periods)):
         print("Error: Invalid configuration")
@@ -291,7 +262,8 @@ def main(outdir: str,
             generate_random_instance(
                 file_path, nb_periods, nb_items, margin_settings, demand_prob,
                 use_periodicity, start_in_period, timespan_period,
-                cap_factor_lb, cap_factor_ub, tbo_lb, tbo_ub
+                cap_factor_lb, cap_factor_ub, tbo_lb, tbo_ub,
+                cb_factor_lb, cb_factor_ub, bp_factor_lb, bp_factor_ub
             )
 
         print("Succes: Generation complete")
@@ -300,8 +272,27 @@ def main(outdir: str,
 # =====================================================================================
 # ============================ EXPERIMENTAL CONFIGURATION =============================
 # =====================================================================================
+# Standard CLSP difficulty profiles (Trigeiro et al. 1989 [4]; Absi & Kedad-Sidhoum 2007/2008 [5];
+# Aksen et al. 2003 [6])
+CLSP_PROFILES = {
+    "low": {
+        "tbo_lb": 1.5, "tbo_ub": 2.5,
+        "cb_factor_lb": 2.0, "cb_factor_ub": 4.0,
+        "bp_factor_lb": 2.0, "bp_factor_ub": 4.0,
+        "cap_factor_lb": 1.3, "cap_factor_ub": 1.9,
+    },
+    "medium": {
+        "tbo_lb": 2.5, "tbo_ub": 3.5,
+        "cb_factor_lb": 2.0, "cb_factor_ub": 4.0,
+        "bp_factor_lb": 3.0, "bp_factor_ub": 5.0,
+        "cap_factor_lb": 1.4, "cap_factor_ub": 2.0,
+    },
+}
 
-outdir = "toy_instances"
+tbo_profile: str      = "low"  # "low" / "medium"
+profile               = CLSP_PROFILES[tbo_profile]
+
+outdir                = "toy_instances"
 use_periodicity: bool = True   # Enable quarterly seasonality
 start_in_period: bool = True   # Begin horizon in a high-demand quarter
 timespan_period: int  = 13     # Half-cycle duration in weeks (13 weeks = 1 quarter), in (0, nb_periods)
@@ -310,13 +301,12 @@ nb_periods: int       = 52     # Planning horizon T = 52 weeks (1 year)
 nb_items: int         = 30     # Number of aggregated product references
 margin_settings: int  = 10     # Holding cost cI drawn in [margin_settings + 1, margin_settings + 10)
 demand_prob: float    = 0.7    # Peak-period Bernoulli demand probability (off-peak = 1 - demand_prob)
-cap_factor_lb: float  = 1.4    # Lower capacity bound C_t >= 1.4 * d_bar (~55%-65% average utilization)
-cap_factor_ub: float  = 2.0    # Upper capacity bound C_t <= 2.0 * d_bar (allows lot-grouping & safety stock)
-tbo_lb: float         = 2.0    # Min Time Between Orders (periods/lot) to calibrate fixed setup cost cP
-tbo_ub: float         = 3.5    # Max Time Between Orders (periods/lot) to calibrate fixed setup cost cP
 
 main(
     outdir, nb_instances, nb_periods, nb_items, margin_settings, demand_prob,
     use_periodicity, start_in_period, timespan_period,
-    cap_factor_lb, cap_factor_ub, tbo_lb, tbo_ub
+    profile["cap_factor_lb"], profile["cap_factor_ub"],
+    profile["tbo_lb"], profile["tbo_ub"],
+    profile["cb_factor_lb"], profile["cb_factor_ub"],
+    profile["bp_factor_lb"], profile["bp_factor_ub"],
 )
